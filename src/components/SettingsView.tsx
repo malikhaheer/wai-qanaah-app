@@ -284,9 +284,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="w-full max-w-xs shrink-0 rounded-2xl border border-[#1C2420]/12 bg-[#FCFBF8] p-4 shadow-sm dark:border-white/12 dark:bg-[#111614]">
             <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-[#2E4A3E] dark:text-[#D5BE9C]">
               <span>
-                {isUrdu
-                  ? 'تدبرِ قرآن · تَدَبُّرٌ'
-                  : 'Tadabbur · تَدَبُّرٌ'}
+                {entries[0]
+                  ? t.categories[entries[0].category].label
+                  : t.appName}
               </span>
               <span className="text-[10px] text-[#5E6A63] dark:text-[#9AA69F]">
                 {settings.widget.enabled
@@ -299,14 +299,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </span>
             </div>
             <p className="mt-2 font-display text-base font-semibold leading-snug text-[#1C2420] dark:text-[#F2F0E9]">
-              {settings.widget.enabled
-                ? t.settings.widgetPreviewSampleTitle
-                : t.widget.pausedTitle}
+              {!settings.widget.enabled
+                ? t.widget.pausedTitle
+                : entries[0]
+                  ? entries[0].title
+                  : t.widget.emptyTitle}
             </p>
             <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-[#4F5A54] dark:text-[#AAB5AE]">
-              {settings.widget.enabled
-                ? t.settings.widgetPreviewSampleBody
-                : t.widget.pausedDesc}
+              {!settings.widget.enabled
+                ? t.widget.pausedDesc
+                : entries[0]
+                  ? entries[0].body
+                  : t.widget.emptyDesc}
             </p>
           </div>
         </div>

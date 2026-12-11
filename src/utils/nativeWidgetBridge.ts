@@ -1,5 +1,5 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { AppLanguage, JournalEntry, WidgetSettings } from '../types/journal';
+import { AppLanguage, JournalEntry, ThemeMode, WidgetSettings } from '../types/journal';
 
 interface WaiWidgetBridgePlugin {
   syncWidgetData(options: {
@@ -9,6 +9,7 @@ interface WaiWidgetBridgePlugin {
     widgetEnabled: boolean;
     pinnedEntryId: string;
     language: AppLanguage;
+    theme: ThemeMode;
   }): Promise<{ synced: boolean }>;
   requestPinWidget(): Promise<{ supported: boolean; requested: boolean }>;
 }
@@ -20,13 +21,14 @@ export function isNativeAndroidApp(): boolean {
 }
 
 /**
- * Syncs the user's saved journal entries, language, and widget ON/OFF + 3-hour rotation settings
- * into the native Android Home Screen Widget whenever running inside the Android APK.
+ * Syncs the user's saved journal entries, language, theme, and widget ON/OFF + 3-hour rotation settings
+ * into the native Android Home Screen Widget and system bar styling whenever running inside the Android APK.
  */
 export async function syncNativeAndroidWidget(
   entries: JournalEntry[],
   widgetSettings: WidgetSettings,
-  language: AppLanguage
+  language: AppLanguage,
+  theme: ThemeMode = 'light'
 ): Promise<void> {
   if (!isNativeAndroidApp()) {
     return;
@@ -40,6 +42,7 @@ export async function syncNativeAndroidWidget(
       widgetEnabled: widgetSettings.enabled,
       pinnedEntryId: widgetSettings.pinnedEntryId ?? '',
       language,
+      theme,
     });
   } catch {
     // Ignore if bridge is unavailable in preview/browser

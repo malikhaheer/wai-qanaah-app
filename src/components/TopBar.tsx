@@ -30,8 +30,8 @@ export const TopBar: React.FC<TopBarProps> = ({
   ];
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#1C2420]/10 bg-[#F7F6F2]/90 backdrop-blur-md dark:border-white/10 dark:bg-[#111614]/90">
-      <div className="mx-auto flex h-[54px] max-w-6xl items-center justify-between gap-4 px-3 sm:gap-8 sm:px-6 md:h-16">
+    <header className="sticky top-0 z-30 border-b border-[#1C2420]/10 bg-[#F7F6F2]/95 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur-md dark:border-white/10 dark:bg-[#111614]/95">
+      <div className="mx-auto flex h-[56px] max-w-6xl items-center justify-between gap-4 px-3 sm:gap-8 sm:px-6 md:h-16">
         {/* Zone 1: Three-bar Menu Button + Single-line Brand Wordmark */}
         <div className="flex items-center gap-1.5 shrink-0">
           <button

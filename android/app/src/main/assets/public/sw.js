@@ -87,7 +87,7 @@ define(['./workbox-afac4cd2'], (function (workbox) { 'use strict';
     "revision": "aadab9ad87cda9e892fe320cc87333aa"
   }, {
     "url": "index.html",
-    "revision": "255f3d2b728d7f425a01957bec8f7319"
+    "revision": "e2004a26d5d27de61f7650ab75f70273"
   }, {
     "url": "favicon.png",
     "revision": "64d77cbed453ff5fb6b413c7594ca160"
@@ -101,13 +101,34 @@ define(['./workbox-afac4cd2'], (function (workbox) { 'use strict';
     "url": "assets/workbox-window.prod.es5-Bd17z0YL.js",
     "revision": null
   }, {
-    "url": "assets/index-C71Zs567.css",
+    "url": "assets/index-DaBqTA5e.js",
     "revision": null
   }, {
-    "url": "assets/index-C4GME_44.js",
+    "url": "assets/index-CshwVwtl.css",
     "revision": null
   }, {
     "url": "assets/aistudio/image_1d9ae2a0-1_0e3e514e.jpg",
+    "revision": null
+  }, {
+    "url": "assets/aistudio/Screenshot_20261211_225137_Wa_i___fffb1198.jpg",
+    "revision": null
+  }, {
+    "url": "assets/aistudio/Screenshot_20261211_223819_Chrome_3b7ee9b9.jpg",
+    "revision": null
+  }, {
+    "url": "assets/aistudio/Screenshot_20261211_221143_Chrome_0a0ec2da.jpg",
+    "revision": null
+  }, {
+    "url": "assets/aistudio/Screenshot_20261211_221139_Chrome_699bb642.jpg",
+    "revision": null
+  }, {
+    "url": "assets/aistudio/Screenshot_20261211_220455_Chrome_5a6bba78.jpg",
+    "revision": null
+  }, {
+    "url": "assets/aistudio/Screenshot_20261211_220446_Chrome_85b68ece.jpg",
+    "revision": null
+  }, {
+    "url": "assets/aistudio/Screenshot_20261211_220431_Chrome_35c06c51.jpg",
     "revision": null
   }, {
     "url": "apple-touch-icon.png",

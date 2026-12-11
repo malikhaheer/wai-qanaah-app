@@ -22,6 +22,7 @@ public class WaiWidgetBridgePlugin extends Plugin {
         Boolean widgetEnabled = call.getBoolean("widgetEnabled", true);
         String pinnedEntryId = call.getString("pinnedEntryId", "");
         String language = call.getString("language", "en");
+        String theme = call.getString("theme", "light");
 
         Context context = getContext();
         SharedPreferences prefs = context.getSharedPreferences(
@@ -39,8 +40,14 @@ public class WaiWidgetBridgePlugin extends Plugin {
             .putString(WaiWidgetProvider.KEY_ENABLED_CATEGORIES, enabledCategoriesJson)
             .putString(WaiWidgetProvider.KEY_PINNED_ENTRY_ID, pinnedEntryId != null ? pinnedEntryId : "")
             .putString(WaiWidgetProvider.KEY_LANGUAGE, language != null ? language : "en")
+            .putString(WaiWidgetProvider.KEY_THEME, theme != null ? theme : "light")
             .putInt(WaiWidgetProvider.KEY_MANUAL_OFFSET, 0)
             .apply();
+
+        final boolean isDark = "dark".equals(theme);
+        if (getActivity() != null) {
+            getActivity().runOnUiThread(() -> MainActivity.applySystemBarTheme(getActivity(), isDark));
+        }
 
         WaiWidgetProvider.updateAllWidgets(context);
 

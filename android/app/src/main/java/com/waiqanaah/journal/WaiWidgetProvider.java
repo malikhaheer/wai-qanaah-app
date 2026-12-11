@@ -29,6 +29,7 @@ public class WaiWidgetProvider extends AppWidgetProvider {
     public static final String KEY_ENABLED_CATEGORIES = "enabled_categories_json";
     public static final String KEY_PINNED_ENTRY_ID = "pinned_entry_id";
     public static final String KEY_LANGUAGE = "app_language";
+    public static final String KEY_THEME = "app_theme";
     public static final String KEY_MANUAL_OFFSET = "manual_offset";
     public static final String KEY_LAST_SLOT = "last_slot";
 
@@ -208,27 +209,21 @@ public class WaiWidgetProvider extends AppWidgetProvider {
         } else {
             views.setTextViewText(
                 R.id.widget_meta,
-                (isUrdu ? "تدبرِ قرآن · تَدَبُّرٌ · " : "Tadabbur · تَدَبُّرٌ · ") + windowLabel
+                (isUrdu ? "وَعْيٌ وَقَنَاعَةٌ · " : "Wa'i & Qana'ah · ") + windowLabel
             );
             views.setTextViewText(
                 R.id.widget_title,
                 isUrdu
-                    ? "مشکل کے ساتھ ہی آسانی بُنی ہوئی ہے"
-                    : "Ease is woven inside the hardship, not only after it"
+                    ? "ابھی کوئی تحریر محفوظ نہیں"
+                    : "No reflections saved yet"
             );
             views.setTextViewText(
                 R.id.widget_body,
                 isUrdu
-                    ? "سورۃ الشرح ۹۴:۵–۶ — ہر بھاری دن کے اندر اللہ کی پوشیدہ رحمتیں ساتھ چلتی ہیں۔"
-                    : "Surah Ash-Sharh 94:5–6 — Even while inside a heavy day, hidden mercies are already accompanying you."
+                    ? "اپنے تدبر، اسباق، اعمال یا دعا لکھنے کے لیے یہاں ٹیپ کریں۔"
+                    : "Tap to open Wa'i & Qana'ah and write your own reflection."
             );
-            views.setViewVisibility(R.id.widget_takeaway, View.VISIBLE);
-            views.setTextViewText(
-                R.id.widget_takeaway,
-                isUrdu
-                    ? "اپنی تحریریں شامل کرنے کے لیے ٹیپ کریں۔"
-                    : "Tap to open Wa'i & Qana'ah and add your own reflections."
-            );
+            views.setViewVisibility(R.id.widget_takeaway, View.GONE);
         }
 
         // Step to next reflection when tapping "Next ›"

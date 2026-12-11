@@ -84,11 +84,11 @@ export function App() {
     journalRepository.saveSettings(settings);
   }, [settings]);
 
-  // Persist entries and sync native Android home screen widget whenever updated
+  // Persist entries and sync native Android home screen widget & system bar theme whenever updated
   useEffect(() => {
     journalRepository.saveEntries(entries);
-    void syncNativeAndroidWidget(entries, settings.widget, settings.language);
-  }, [entries, settings.widget, settings.language]);
+    void syncNativeAndroidWidget(entries, settings.widget, settings.language, settings.theme);
+  }, [entries, settings.widget, settings.language, settings.theme]);
 
   // Live 1-second tick for the 3-hour countdown and automatic slot transition
   useEffect(() => {
