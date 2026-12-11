@@ -1,0 +1,11 @@
+{
+  "appId": "com.waiqanaah.journal",
+  "appName": "Wa'i · وَعْيٌ",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#F7F6F2"
+  }
+}

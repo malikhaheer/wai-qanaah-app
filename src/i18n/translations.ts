@@ -1,0 +1,773 @@
+import { AppLanguage, EntryCategory } from '../types/journal';
+
+export interface CategoryTranslation {
+  label: string;
+  shortLabel: string;
+  description: string;
+  titlePlaceholder: string;
+  bodyLabel: string;
+  bodyPlaceholder: string;
+}
+
+export interface UITranslations {
+  appName: string;
+  nav: {
+    today: string;
+    journal: string;
+    schedule: string;
+    settings: string;
+    openMenu: string;
+    closeMenu: string;
+  };
+  menu: {
+    subtitle: string;
+    navigationSection: string;
+    writeSection: string;
+    browseSection: string;
+    controlsSection: string;
+    widgetControl: string;
+    soundControl: string;
+    languageControl: string;
+    themeControl: string;
+    activeLabel: string;
+    offLabel: string;
+    playingLabel: string;
+    pausedLabel: string;
+  };
+  actions: {
+    newEntry: string;
+    writeReflection: string;
+    writeFirstReflection: string;
+    openFullJournal: string;
+    read: string;
+    save: string;
+    saveChanges: string;
+    cancel: string;
+    edit: string;
+    delete: string;
+    keep: string;
+    confirmDelete: string;
+    close: string;
+    copy: string;
+    copied: string;
+    open: string;
+    pin: string;
+    unpin: string;
+    favorite: string;
+    favorited: string;
+    currentSlot: string;
+    nightQuiet: string;
+    daylight: string;
+    removeSampleEntries: string;
+    turnWidgetOn: string;
+    turnWidgetOff: string;
+    addToHomeScreen: string;
+    exportBackup: string;
+    importBackup: string;
+  };
+  today: {
+    pillarsHeading: string;
+    pillarsSubheading: string;
+    recentHeading: string;
+    noteSingular: string;
+    notePlural: string;
+    writeNote: string;
+  };
+  widget: {
+    pinnedForNow: string;
+    browsingArchive: string;
+    nextChangeIn: string;
+    pausedTitle: string;
+    pausedDesc: string;
+    emptyTitle: string;
+    emptyDesc: string;
+    sampleReflection: string;
+    savedPrefix: string;
+    inRotation: string;
+    whatTaughtMe: string;
+    howStronger: string;
+    weightCarried: string;
+    duaShared: string;
+    purelyForAllah: string;
+    rotatesEvery: string;
+    nextIn: string;
+  };
+  journal: {
+    heading: string;
+    subheading: string;
+    searchPlaceholder: string;
+    all: string;
+    favorites: string;
+    sampleBanner: string;
+    emptyTitle: string;
+    emptyDesc: string;
+    sampleTag: string;
+  };
+  schedule: {
+    heading: string;
+    descriptionPrefix: string;
+    hoursLabel: string;
+    descriptionMiddle: string;
+    nextSwitchIn: string;
+    activeNow: string;
+    emptySlot: string;
+    rhythmHeading: string;
+    rhythmDesc: string;
+    pillarsIncludedHeading: string;
+    pillarsIncludedDesc: string;
+  };
+  composer: {
+    newTitle: string;
+    editTitle: string;
+    pillarLabel: string;
+    surahLabel: string;
+    surahPlaceholder: string;
+    memoryLabel: string;
+    memoryPlaceholder: string;
+    titleLabel: string;
+    problemLabel: string;
+    problemPlaceholder: string;
+    lessonHardshipLabel: string;
+    lessonTadabburLabel: string;
+    lessonRegretLabel: string;
+    lessonDefaultLabel: string;
+    lessonPlaceholder: string;
+    strengthLabel: string;
+    strengthPlaceholder: string;
+    duaLabel: string;
+    istighfarDuaLabel: string;
+    duaPlaceholder: string;
+    istighfarPlaceholder: string;
+    intentionLabel: string;
+    intentionPlaceholder: string;
+    includeInWidget: string;
+    saveToFavorites: string;
+    errorNoTitle: string;
+    errorNoBody: string;
+  };
+  detail: {
+    writtenPrefix: string;
+    problemHeading: string;
+    lessonHeading: string;
+    strengthHeading: string;
+    duaHeading: string;
+    intentionHeading: string;
+    showInWidget: string;
+  };
+  ambient: {
+    ambientSound: string;
+    quietAudio: string;
+    onSuffix: string;
+    panelTitle: string;
+    play: string;
+    pause: string;
+    softness: string;
+    chooseFromPhone: string;
+    replaceFile: string;
+    customLabel: string;
+    customEmptyDesc: string;
+    customActivePrefix: string;
+    errorInvalidAudio: string;
+  };
+  settings: {
+    heading: string;
+    subheading: string;
+    languageHeading: string;
+    languageDesc: string;
+    englishLabel: string;
+    urduLabel: string;
+    widgetHeading: string;
+    widgetDesc: string;
+    widgetStatusOn: string;
+    widgetStatusOff: string;
+    widgetPinSuccess: string;
+    widgetPinUnsupported: string;
+    widgetBrowserNote: string;
+    widgetPreviewSampleTitle: string;
+    widgetPreviewSampleBody: string;
+    themeHeading: string;
+    themeDesc: string;
+    soundHeading: string;
+    soundDesc: string;
+    backupHeading: string;
+    backupDescPrefix: string;
+    backupDescSuffix: string;
+    restoredPrefix: string;
+    restoredSingular: string;
+    restoredPlural: string;
+    restoredSuffix: string;
+    backupReadError: string;
+    installAppTitle: string;
+    installAppDesc: string;
+    installAppButton: string;
+    installedLabel: string;
+    iosInstallHint: string;
+  };
+  offlineBanner: string;
+  windows: Record<string, string>;
+  categories: Record<EntryCategory, CategoryTranslation>;
+}
+
+const EN_TRANSLATIONS: UITranslations = {
+  appName: "Wa'i & Qana'ah",
+  nav: {
+    today: 'Today',
+    journal: 'Journal',
+    schedule: '3-Hour Schedule',
+    settings: 'Settings',
+    openMenu: 'Open navigation menu',
+    closeMenu: 'Close navigation menu',
+  },
+  menu: {
+    subtitle: 'All reflection tools & categories',
+    navigationSection: 'Main Views',
+    writeSection: 'Write by Reflection Category',
+    browseSection: 'Browse Journal by Category',
+    controlsSection: 'Widget, Sound & Atmosphere',
+    widgetControl: '3-Hour Rotating Widget',
+    soundControl: 'Contemplation Sound',
+    languageControl: 'App Language',
+    themeControl: 'Reading Atmosphere',
+    activeLabel: 'On',
+    offLabel: 'Off',
+    playingLabel: 'Playing',
+    pausedLabel: 'Paused',
+  },
+  actions: {
+    newEntry: 'New Entry',
+    writeReflection: 'Write a Reflection',
+    writeFirstReflection: 'Write Your First Reflection',
+    openFullJournal: 'Open full journal',
+    read: 'Read',
+    save: 'Save Reflection',
+    saveChanges: 'Save Changes',
+    cancel: 'Cancel',
+    edit: 'Edit',
+    delete: 'Delete',
+    keep: 'Keep',
+    confirmDelete: 'Confirm Delete',
+    close: 'Close',
+    copy: 'Copy',
+    copied: 'Copied',
+    open: 'Open',
+    pin: 'Pin',
+    unpin: 'Unpin',
+    favorite: 'Favorite',
+    favorited: 'Favorited',
+    currentSlot: 'Current Slot',
+    nightQuiet: 'Night Quiet',
+    daylight: 'Daylight',
+    removeSampleEntries: 'Remove sample entries',
+    turnWidgetOn: 'Turn Widget On',
+    turnWidgetOff: 'Turn Widget Off',
+    addToHomeScreen: 'Add Widget to Phone Home Screen',
+    exportBackup: 'Export Backup',
+    importBackup: 'Import Backup',
+  },
+  today: {
+    pillarsHeading: "Write Today's Reflection",
+    pillarsSubheading: 'Everything you write joins your rotating reflection widget.',
+    recentHeading: 'Recent Reflections',
+    noteSingular: 'note',
+    notePlural: 'notes',
+    writeNote: 'Write note',
+  },
+  widget: {
+    pinnedForNow: 'Pinned for now',
+    browsingArchive: 'Browsing archive',
+    nextChangeIn: 'Next change in',
+    pausedTitle: 'Your reflection widget is turned off',
+    pausedDesc:
+      'Turn the widget back on whenever you want your Tadabbur notes, lessons, good deeds, and du‘a to rotate here and on your phone home screen.',
+    emptyTitle: 'Your rotating reflection widget is waiting for your first note',
+    emptyDesc:
+      "Write a Tadabbur lesson, a hardship that strengthened you, a quiet good deed, or a du'a to Allah Ta'ala.",
+    sampleReflection: 'Sample reflection',
+    savedPrefix: 'Saved',
+    inRotation: 'in rotation',
+    whatTaughtMe: 'What this taught me',
+    howStronger: 'How it made me stronger',
+    weightCarried: 'Weight carried to Allah',
+    duaShared: "Du'a shared with Allah Ta'ala",
+    purelyForAllah: 'Purely for Allah',
+    rotatesEvery: 'Rotates every',
+    nextIn: 'Next in',
+  },
+  journal: {
+    heading: 'Your Journal',
+    subheading: 'saved reflections across seven spiritual pillars',
+    searchPlaceholder: "Search notes, ayat, or du'a...",
+    all: 'All',
+    favorites: 'Favorites',
+    sampleBanner:
+      'Sample reflections are included so your 3-hour widget works right away. Edit any of them or clear them anytime.',
+    emptyTitle: 'No reflections match this view yet',
+    emptyDesc:
+      "Begin capturing your quiet moments of Tadabbur, gratitude, hardships, and du'a.",
+    sampleTag: 'Sample',
+  },
+  schedule: {
+    heading: 'Daily Rotation Schedule',
+    descriptionPrefix: 'Your reflection widget refreshes automatically every',
+    hoursLabel: 'hours',
+    descriptionMiddle:
+      "weaving your Tadabbur notes, worldly lessons, hardships, pure good deeds, du'a, and past memories across the day. Next automatic switch in",
+    nextSwitchIn: 'Next switch in',
+    activeNow: 'Active now',
+    emptySlot: 'Add reflections to fill this window.',
+    rhythmHeading: 'Rotation Rhythm',
+    rhythmDesc: 'Default is every 3 hours (8 calm moments per day). You can adjust anytime.',
+    pillarsIncludedHeading: 'Pillars Included in Widget',
+    pillarsIncludedDesc: 'Choose which kinds of reflections rotate on your widget.',
+  },
+  composer: {
+    newTitle: 'New Reflection',
+    editTitle: 'Edit Reflection',
+    pillarLabel: 'Reflection Pillar',
+    surahLabel: 'Surah & Ayah Reference (optional)',
+    surahPlaceholder: 'e.g., Surah Al-Baqarah 2:286',
+    memoryLabel: 'When or Where This Happened (optional)',
+    memoryPlaceholder: 'e.g., Winter 2024, during exams, or a quiet turning point',
+    titleLabel: 'Title',
+    problemLabel: "What Problem I'm Facing Right Now",
+    problemPlaceholder: 'Name the struggle, worry, or burden honestly...',
+    lessonHardshipLabel: 'What This Hardship Taught Me',
+    lessonTadabburLabel: 'Daily Lesson from Tadabbur',
+    lessonRegretLabel: 'How I Will Make Amends & Guard Against It',
+    lessonDefaultLabel: 'Lesson I Want to Remember',
+    lessonPlaceholder: 'Distill the core truth you want to revisit on your widget...',
+    strengthLabel: 'How It Made Me Stronger Ultimately',
+    strengthPlaceholder: 'In what way did this difficulty refine your patience, courage, or tawakkul?',
+    duaLabel: "Du'a Shared with Allah Ta'ala",
+    istighfarDuaLabel: "Istighfar & Du'a for Forgiveness",
+    duaPlaceholder: "Write your du'a in your own words or Arabic...",
+    istighfarPlaceholder: 'e.g., Astaghfirullah — Ya Allah, forgive my slip and strengthen my heart...',
+    intentionLabel: 'Sincerity Note (Purely for Allah)',
+    intentionPlaceholder: 'e.g., Done quietly without seeking praise — Ya Allah, accept it.',
+    includeInWidget: 'Include in 3-hour reflection widget',
+    saveToFavorites: 'Save to favorites',
+    errorNoTitle: 'Please give this reflection a short title.',
+    errorNoBody: 'Write a few lines of reflection before saving.',
+  },
+  detail: {
+    writtenPrefix: 'Written',
+    problemHeading: "Problem I'm Facing",
+    lessonHeading: 'What This Taught Me',
+    strengthHeading: 'How It Made Me Stronger Ultimately',
+    duaHeading: "Du'a Shared with Allah Ta'ala",
+    intentionHeading: 'Purely for Allah',
+    showInWidget: 'Show in 3-hour reflection widget rotation',
+  },
+  ambient: {
+    ambientSound: 'Ambient Sound',
+    quietAudio: 'Quiet Audio',
+    onSuffix: 'On',
+    panelTitle: 'Contemplation Sound',
+    play: 'Play',
+    pause: 'Pause',
+    softness: 'Softness',
+    chooseFromPhone: 'Choose audio file from phone',
+    replaceFile: 'Change local audio file',
+    customLabel: 'My Local Audio',
+    customEmptyDesc: 'Pick any calming audio or recitation from your phone storage',
+    customActivePrefix: 'Saved on device:',
+    errorInvalidAudio: 'Please select a valid audio file from your device.',
+  },
+  settings: {
+    heading: 'Settings & Preferences',
+    subheading:
+      'Customize your language, home screen widget, peaceful contemplation sounds, reading theme, and personal backup.',
+    languageHeading: 'App Language',
+    languageDesc: 'Switch between English and Urdu (Nastaleeq script).',
+    englishLabel: 'English',
+    urduLabel: 'اُردُو (نستعلیق)',
+    widgetHeading: 'Home Screen & App Widget',
+    widgetDesc:
+      'Control whether your 3-hour rotating reflection widget is active inside the app and on your phone home screen.',
+    widgetStatusOn: 'Widget is currently active',
+    widgetStatusOff: 'Widget is turned off',
+    widgetPinSuccess:
+      'A prompt was sent to your launcher to place the Wa‘i widget on your home screen. If it does not appear, long-press your home screen → Widgets → Wa‘i.',
+    widgetPinUnsupported:
+      'Long-press an empty area on your phone home screen → tap Widgets → drag Wa‘i · وَعْيٌ onto your screen.',
+    widgetBrowserNote:
+      'Tip: Outside-the-app home screen widgets are available in the installed Android app; inside the app, toggling this controls your homepage widget.',
+    widgetPreviewSampleTitle: 'Ease is woven inside the hardship, not only after it',
+    widgetPreviewSampleBody:
+      'Surah Ash-Sharh 94:5–6 — Hidden mercies accompany every heavy hour.',
+    themeHeading: 'Reading Atmosphere',
+    themeDesc:
+      'Choose crisp parchment for daytime clarity or deep slate-olive for late-night reflections.',
+    soundHeading: 'Relaxing Sounds & Local Audio',
+    soundDesc:
+      'Choose a built-in peaceful soundscape or select any gentle audio file from your phone storage for contemplation while writing.',
+    backupHeading: 'Personal Backup',
+    backupDescPrefix: 'Your',
+    backupDescSuffix:
+      'reflections stay privately on this device. Export a copy anytime to safeguard your notes or move to another phone.',
+    restoredPrefix: 'Restored',
+    restoredSingular: 'reflection',
+    restoredPlural: 'reflections',
+    restoredSuffix: 'from your backup.',
+    backupReadError: 'Could not read that backup file.',
+    installAppTitle: "Install Wa'i & Qana'ah on Your Phone",
+    installAppDesc: 'Use offline anytime with your crescent-lotus icon.',
+    installAppButton: 'Install App',
+    installedLabel: 'Installed on this device',
+    iosInstallHint: 'In Safari, tap Share and choose Add to Home Screen.',
+  },
+  offlineBanner: 'Offline mode — your journal stays saved locally on this device.',
+  windows: {
+    'Late Night': 'Late Night',
+    'Pre-Dawn': 'Pre-Dawn',
+    Morning: 'Morning',
+    Forenoon: 'Forenoon',
+    Midday: 'Midday',
+    Afternoon: 'Afternoon',
+    Evening: 'Evening',
+    Night: 'Night',
+  },
+  categories: {
+    tadabbur: {
+      label: 'Tadabbur Notes',
+      shortLabel: 'Tadabbur',
+      description: "Deep contemplation of the Qur'an and the lesson it awakened in your heart.",
+      titlePlaceholder: 'What verse or meaning paused your heart today?',
+      bodyLabel: 'Reflection & Context',
+      bodyPlaceholder: 'Write what you noticed while reflecting on the ayah...',
+    },
+    world_lesson: {
+      label: 'Lessons from Life',
+      shortLabel: 'Life Lesson',
+      description: 'Wisdom observed from people, nature, conversations, and the wider world.',
+      titlePlaceholder: 'What truth did the world teach you today?',
+      bodyLabel: 'What Happened',
+      bodyPlaceholder: 'Describe the moment, observation, or insight from today...',
+    },
+    hardship: {
+      label: 'Hardships & Strength',
+      shortLabel: 'Hardship',
+      description: 'Daily difficulties, what they taught you, and how they shaped your resilience.',
+      titlePlaceholder: 'Name the hardship or test you faced today',
+      bodyLabel: 'What Hardship I Faced',
+      bodyPlaceholder: 'Write honestly about the weight or difficulty you experienced...',
+    },
+    good_deed: {
+      label: 'Pure Good Deeds',
+      shortLabel: 'Good Deed',
+      description: 'Quiet acts of goodness done purely for the sake of Allah alone.',
+      titlePlaceholder: 'What good deed did you offer purely for Allah?',
+      bodyLabel: 'The Act of Goodness',
+      bodyPlaceholder: 'Keep this private record to nurture gratitude and sincerity...',
+    },
+    regret_deed: {
+      label: "Deeds I Did Which I Shouldn't",
+      shortLabel: 'Slips & Tawbah',
+      description: "Honest self-accountability for slips you shouldn't have done today, amends, and istighfar.",
+      titlePlaceholder: "What did I do today that I shouldn't have done?",
+      bodyLabel: 'What Happened Honestly',
+      bodyPlaceholder: "Acknowledge what happened honestly without despair, turning back to Allah...",
+    },
+    heart_to_allah: {
+      label: "Heart to Allah & Du'a",
+      shortLabel: "Du'a & Heart",
+      description: "Problems you carry, what you wish to confide in Allah Ta'ala, and your du'a.",
+      titlePlaceholder: "What is on your heart for Allah Ta'ala today?",
+      bodyLabel: 'What I Want to Share with Allah',
+      bodyPlaceholder: 'Speak freely and honestly to your Lord without filter...',
+    },
+    past_experience: {
+      label: 'Past Experiences',
+      shortLabel: 'Past Memory',
+      description: 'Past seasons and moments that remind you how far Allah has carried you.',
+      titlePlaceholder: 'Which past experience still guides you?',
+      bodyLabel: 'The Experience',
+      bodyPlaceholder: 'Recall what happened and how Allah saw you through it...',
+    },
+  },
+};
+
+const UR_TRANSLATIONS: UITranslations = {
+  appName: 'وَعْيٌ وَقَنَاعَةٌ',
+  nav: {
+    today: 'آج',
+    journal: 'ڈائری',
+    schedule: 'تین گھنٹے کا شیڈول',
+    settings: 'ترتیبات',
+    openMenu: 'سائیڈ مینو کھولیں',
+    closeMenu: 'سائیڈ مینو بند کریں',
+  },
+  menu: {
+    subtitle: 'ایپ کے تمام حصے اور خصوصیات',
+    navigationSection: 'بنیادی صفحات',
+    writeSection: 'عنوان کے مطابق تحریر لکھیں',
+    browseSection: 'ڈائری کے حصے دیکھیں',
+    controlsSection: 'وِجٹ، آواز اور ماحول',
+    widgetControl: 'تین گھنٹے والا وِجٹ',
+    soundControl: 'پُرسکون آواز',
+    languageControl: 'ایپ کی زبان',
+    themeControl: 'مطالعے کا ماحول',
+    activeLabel: 'آن',
+    offLabel: 'بند',
+    playingLabel: 'جاری ہے',
+    pausedLabel: 'رُکی ہوئی',
+  },
+  actions: {
+    newEntry: 'نیا اندراج',
+    writeReflection: 'نئی تحریر لکھیں',
+    writeFirstReflection: 'اپنی پہلی تحریر لکھیں',
+    openFullJournal: 'مکمل ڈائری کھولیں',
+    read: 'پڑھیں',
+    save: 'تحریر محفوظ کریں',
+    saveChanges: 'تبدیلیاں محفوظ کریں',
+    cancel: 'منسوخ کریں',
+    edit: 'ترمیم',
+    delete: 'حذف کریں',
+    keep: 'رہنے دیں',
+    confirmDelete: 'حذف کرنے کی تصدیق',
+    close: 'بند کریں',
+    copy: 'نقل کریں',
+    copied: 'نقل ہو گیا',
+    open: 'کھولیں',
+    pin: 'پن کریں',
+    unpin: 'ان پن کریں',
+    favorite: 'پسندیدہ',
+    favorited: 'پسندیدہ میں شامل',
+    currentSlot: 'موجودہ وقت',
+    nightQuiet: 'شبِ سکون',
+    daylight: 'روشنی',
+    removeSampleEntries: 'نمونے کی تحریریں ہٹائیں',
+    turnWidgetOn: 'وِجٹ آن کریں',
+    turnWidgetOff: 'وِجٹ بند کریں',
+    addToHomeScreen: 'فون کی ہوم اسکرین پر وِجٹ لگائیں',
+    exportBackup: 'بیک اپ ڈاؤن لوڈ کریں',
+    importBackup: 'بیک اپ واپس لائیں',
+  },
+  today: {
+    pillarsHeading: 'آج کا غور و فکر لکھیں',
+    pillarsSubheading: 'آپ جو کچھ لکھتے ہیں وہ ہر تین گھنٹے بعد آپ کے وِجٹ میں تازہ ہو کر سامنے آتا ہے۔',
+    recentHeading: 'حالیہ تحریریں',
+    noteSingular: 'تحریر',
+    notePlural: 'تحریریں',
+    writeNote: 'تحریر لکھیں',
+  },
+  widget: {
+    pinnedForNow: 'فی الحال پن کیا گیا',
+    browsingArchive: 'پرانی تحریریں',
+    nextChangeIn: 'اگلی تبدیلی',
+    pausedTitle: 'آپ کا وِجٹ اس وقت بند ہے',
+    pausedDesc:
+      'جب چاہیں وِجٹ دوبارہ آن کریں تاکہ آپ کے تدبر کے نکات، اسباق، نیک اعمال اور دعائیں یہاں اور فون کی ہوم اسکرین پر نظر آتی رہیں۔',
+    emptyTitle: 'آپ کا وِجٹ آپ کی پہلی تحریر کا منتظر ہے',
+    emptyDesc:
+      'تدبر کا کوئی سبق، کسی آزمائش سے ملنے والی مضبوطی، کوئی خالص نیکی یا اللہ تعالیٰ سے کی گئی دعا لکھیں۔',
+    sampleReflection: 'نمونے کی تحریر',
+    savedPrefix: 'محفوظ شدہ:',
+    inRotation: 'گردش میں شامل',
+    whatTaughtMe: 'اس سے مجھے کیا سبق ملا',
+    howStronger: 'اس نے مجھے کس طرح مضبوط بنایا',
+    weightCarried: 'دل کا بوجھ جو اللہ کے سامنے رکھا',
+    duaShared: 'اللہ تعالیٰ سے کی گئی دعا',
+    purelyForAllah: 'خالص اللہ کی رضا کے لیے',
+    rotatesEvery: 'تبدیلی کا وقفہ:',
+    nextIn: 'اگلی تبدیلی:',
+  },
+  journal: {
+    heading: 'آپ کی ڈائری',
+    subheading: 'سات روحانی گوشوں میں محفوظ تحریریں',
+    searchPlaceholder: 'تحریریں، آیات یا دعائیں تلاش کریں...',
+    all: 'تمام',
+    favorites: 'پسندیدہ',
+    sampleBanner:
+      'آپ کی آسانی کے لیے چند نمونے شامل کیے گئے ہیں تاکہ تین گھنٹے والا وِجٹ فوراً کام کرے۔ آپ انہیں تبدیل یا حذف کر سکتے ہیں۔',
+    emptyTitle: 'اس حصے میں ابھی کوئی تحریر نہیں',
+    emptyDesc: 'تدبر، شکرگزاری، آزمائشوں اور دعاؤں کے لمحات یہاں محفوظ کرنا شروع کریں۔',
+    sampleTag: 'نمونہ',
+  },
+  schedule: {
+    heading: 'روزانہ گردش کا شیڈول',
+    descriptionPrefix: 'آپ کا وِجٹ ہر',
+    hoursLabel: 'گھنٹے بعد',
+    descriptionMiddle:
+      'آپ کے تدبر، دنیا کے اسباق، مشکلات، خالص نیکیوں، دعاؤں اور ماضی کے تجربات کو باری باری سامنے لاتا ہے۔ اگلی تبدیلی:',
+    nextSwitchIn: 'اگلی تبدیلی:',
+    activeNow: 'اس وقت فعال',
+    emptySlot: 'اس وقت کے لیے تحریریں شامل کریں۔',
+    rhythmHeading: 'تبدیلی کا وقفہ',
+    rhythmDesc: 'معیاری وقفہ ہر تین گھنٹے (دن میں ۸ پُرسکون لمحات) ہے۔ آپ جب چاہیں بدل سکتے ہیں۔',
+    pillarsIncludedHeading: 'وِجٹ میں شامل گوشے',
+    pillarsIncludedDesc: 'منتخب کریں کہ وِجٹ میں کن موضوعات کی تحریریں آئیں۔',
+  },
+  composer: {
+    newTitle: 'نئی تحریر',
+    editTitle: 'تحریر میں ترمیم',
+    pillarLabel: 'تحریر کا گوشہ',
+    surahLabel: 'سورۃ اور آیت کا حوالہ (اختیاری)',
+    surahPlaceholder: 'مثلاً: سورۃ البقرۃ ۲:۲۸۶',
+    memoryLabel: 'یہ واقعہ کب یا کہاں پیش آیا (اختیاری)',
+    memoryPlaceholder: 'مثلاً: سردیوں کی ایک شام یا زندگی کا کوئی اہم موڑ',
+    titleLabel: 'عنوان',
+    problemLabel: 'اس وقت میں کس مشکل کا سامنا کر رہا ہوں',
+    problemPlaceholder: 'اپنی پریشانی یا دل کی بات سچائی سے لکھیں...',
+    lessonHardshipLabel: 'اس مشکل نے مجھے کیا سکھایا',
+    lessonTadabburLabel: 'تدبر سے حاصل ہونے والا سبق',
+    lessonRegretLabel: 'تلافی اور آئندہ بچاؤ کی نیت',
+    lessonDefaultLabel: 'وہ سبق جو میں یاد رکھنا چاہتا ہوں',
+    lessonPlaceholder: 'وہ بنیادی بات لکھیں جو آپ بار بار یاد رکھنا چاہتے ہیں...',
+    strengthLabel: 'آخرکار اس نے مجھے کس طرح مضبوط بنایا',
+    strengthPlaceholder: 'اس آزمائش نے آپ کے صبر، حوصلے یا توکل کو کیسے نکھارا؟',
+    duaLabel: 'اللہ تعالیٰ سے کی گئی دعا',
+    istighfarDuaLabel: 'استغفار اور معافی کی دعا',
+    duaPlaceholder: 'اپنی دعا اپنے الفاظ یا عربی میں لکھیں...',
+    istighfarPlaceholder: 'مثلاً: أَسْتَغْفِرُ اللَّهَ — یا اللہ میری کوتاہی معاف فرما اور آئندہ بچنے کی توفیق دے...',
+    intentionLabel: 'اخلاص کی نیت (خالص اللہ کے لیے)',
+    intentionPlaceholder: 'مثلاً: بغیر کسی دکھاوے کے صرف اللہ کی رضا کے لیے — یا اللہ قبول فرما۔',
+    includeInWidget: 'تین گھنٹے والے وِجٹ میں شامل کریں',
+    saveToFavorites: 'پسندیدہ میں محفوظ کریں',
+    errorNoTitle: 'براہِ کرم اس تحریر کا مختصر عنوان لکھیں۔',
+    errorNoBody: 'محفوظ کرنے سے پہلے چند سطریں تحریر کریں۔',
+  },
+  detail: {
+    writtenPrefix: 'تحریر کی تاریخ:',
+    problemHeading: 'موجودہ مشکل',
+    lessonHeading: 'اس سے کیا سبق ملا',
+    strengthHeading: 'اس نے مجھے کس طرح مضبوط بنایا',
+    duaHeading: 'اللہ تعالیٰ سے کی گئی دعا',
+    intentionHeading: 'خالص اللہ کے لیے',
+    showInWidget: 'تین گھنٹے والے وِجٹ میں دکھائیں',
+  },
+  ambient: {
+    ambientSound: 'پُرسکون آواز',
+    quietAudio: 'مدھم آواز',
+    onSuffix: 'چالو',
+    panelTitle: 'تفکر کے لیے پُرسکون آوازیں',
+    play: 'چلائیں',
+    pause: 'روکیں',
+    softness: 'آواز کی نرمی',
+    chooseFromPhone: 'فون سے اپنی آڈیو فائل منتخب کریں',
+    replaceFile: 'فون کی آڈیو فائل تبدیل کریں',
+    customLabel: 'فون کی منتخب آڈیو',
+    customEmptyDesc: 'اپنے فون سے کوئی بھی تلاوت یا پُرسکون آواز منتخب کریں',
+    customActivePrefix: 'منتخب فائل:',
+    errorInvalidAudio: 'براہِ کرم اپنے فون سے کوئی درست آڈیو فائل منتخب کریں۔',
+  },
+  settings: {
+    heading: 'ترتیبات اور سہولیات',
+    subheading:
+      'ایپ کی زبان، ہوم اسکرین وِجٹ، پُرسکون آوازیں، مطالعے کا ماحول اور ذاتی بیک اپ اپنی مرضی سے ترتیب دیں۔',
+    languageHeading: 'ایپ کی زبان',
+    languageDesc: 'انگریزی اور اُردو (نستعلیق رسم الخط) کے درمیان انتخاب کریں۔',
+    englishLabel: 'English',
+    urduLabel: 'اُردُو (نستعلیق)',
+    widgetHeading: 'ہوم اسکرین اور ایپ وِجٹ',
+    widgetDesc:
+      'ایپ کے اندر اور فون کی ہوم اسکرین پر تین گھنٹے والا وِجٹ یہاں سے آن یا بند کریں۔',
+    widgetStatusOn: 'وِجٹ اس وقت آن ہے',
+    widgetStatusOff: 'وِجٹ اس وقت بند ہے',
+    widgetPinSuccess:
+      'فون کی ہوم اسکرین پر وِجٹ شامل کرنے کی درخواست بھیجی گئی ہے۔ اگر فوراً نہ آئے تو ہوم اسکرین پر خالی جگہ دبا کر Widgets میں جائیں اور Wa‘i منتخب کریں۔',
+    widgetPinUnsupported:
+      'اپنے فون کی ہوم اسکرین پر خالی جگہ کو کچھ دیر دبا کر رکھیں، Widgets کھولیں اور Wa‘i · وَعْيٌ کو اسکرین پر رکھیں۔',
+    widgetBrowserNote:
+      'نوٹ: فون کی ہوم اسکرین کے باہر والا وِجٹ صرف انسٹال شدہ اینڈرائیڈ ایپ میں کام کرتا ہے؛ یہاں سے آپ اندرونی اور بیرونی دونوں وِجٹ آن یا بند کر سکتے ہیں۔',
+    widgetPreviewSampleTitle: 'مشکل کے ساتھ ہی آسانی بُنی ہوئی ہے',
+    widgetPreviewSampleBody: 'سورۃ الشرح ۹۴:۵–۶ — ہر بھاری گھڑی کے ساتھ پوشیدہ رحمتیں شامل ہیں۔',
+    themeHeading: 'مطالعے کا ماحول',
+    themeDesc: 'دن کے لیے روشن کاغذی رنگ یا رات کے سکون کے لیے گہرا رنگ منتخب کریں۔',
+    soundHeading: 'پُرسکون آوازیں اور فون کی آڈیو',
+    soundDesc:
+      'لکھتے وقت سکون کے لیے ایپ کی قدرتی آوازیں چلائیں یا اپنے فون سے کوئی بھی آڈیو فائل منتخب کریں۔',
+    backupHeading: 'ذاتی بیک اپ',
+    backupDescPrefix: 'آپ کی',
+    backupDescSuffix:
+      'تحریریں محفوظ طور پر آپ کے اپنے فون پر رہتی ہیں۔ کسی بھی وقت بیک اپ فائل محفوظ کر لیں۔',
+    restoredPrefix: 'بیک اپ سے',
+    restoredSingular: 'تحریر',
+    restoredPlural: 'تحریریں',
+    restoredSuffix: 'واپس شامل کر دی گئیں۔',
+    backupReadError: 'یہ بیک اپ فائل پڑھی نہیں جا سکی۔',
+    installAppTitle: 'فون میں وَعْيٌ وَقَنَاعَةٌ انسٹال کریں',
+    installAppDesc: 'انٹرنیٹ کے بغیر بھی ہر وقت آسانی سے استعمال کریں۔',
+    installAppButton: 'ایپ انسٹال کریں',
+    installedLabel: 'آپ کے فون میں انسٹال ہے',
+    iosInstallHint: 'سفاری میں Share بٹن دبا کر Add to Home Screen منتخب کریں۔',
+  },
+  offlineBanner: 'آف لائن موڈ — آپ کی تمام تحریریں آپ کے فون پر محفوظ ہیں۔',
+  windows: {
+    'Late Night': 'تہجد و قیام',
+    'Pre-Dawn': 'سحری کا وقت',
+    Morning: 'صبح',
+    Forenoon: 'چاشت',
+    Midday: 'دوپہر',
+    Afternoon: 'عصر',
+    Evening: 'شام',
+    Night: 'رات',
+  },
+  categories: {
+    tadabbur: {
+      label: 'تدبرِ قرآن',
+      shortLabel: 'تدبر',
+      description: 'قرآنِ پاک پر غور و فکر اور وہ سبق جو دل میں اتر گیا۔',
+      titlePlaceholder: 'آج کس آیت یا مفہوم نے آپ کے دل کو چھو لیا؟',
+      bodyLabel: 'غور و فکر اور پس منظر',
+      bodyPlaceholder: 'آیت پر غور کرتے ہوئے جو احساس یا نکتہ ملا وہ یہاں لکھیں...',
+    },
+    world_lesson: {
+      label: 'دنیا کے اسباق',
+      shortLabel: 'سبقِ حیات',
+      description: 'لوگوں، فطرت، گفتگو اور روزمرہ زندگی سے حاصل ہونے والی حکمت۔',
+      titlePlaceholder: 'آج دنیا اور حالات نے آپ کو کیا سچ سکھایا؟',
+      bodyLabel: 'کیا واقعہ پیش آیا',
+      bodyPlaceholder: 'آج کا واقعہ، مشاہدہ یا تجربہ تفصیل سے لکھیں...',
+    },
+    hardship: {
+      label: 'مشکلات اور حوصلہ',
+      shortLabel: 'آزمائش',
+      description: 'روزمرہ مشکلات، ان سے ملنے والا سبق اور آپ کی اندرونی مضبوطی۔',
+      titlePlaceholder: 'آج کس مشکل یا آزمائش کا سامنا ہوا؟',
+      bodyLabel: 'آج کیا مشکل پیش آئی',
+      bodyPlaceholder: 'جس کیفیت یا دباؤ سے گزرے اسے سچائی کے ساتھ لکھیں...',
+    },
+    good_deed: {
+      label: 'خالص نیک اعمال',
+      shortLabel: 'نیک عمل',
+      description: 'صرف اللہ کی رضا کے لیے کیے گئے خاموش نیک اعمال۔',
+      titlePlaceholder: 'آج خالص اللہ کے لیے کون سا نیک کام کیا؟',
+      bodyLabel: 'نیکی کی تفصیل',
+      bodyPlaceholder: 'شکرگزاری اور اخلاص کو تازہ رکھنے کے لیے یہ نجی یادداشت لکھیں...',
+    },
+    regret_deed: {
+      label: 'آج کے وہ اعمال جو نہیں کرنے چاہیے تھے',
+      shortLabel: 'محاسبہ و توبہ',
+      description: 'سچا محاسبہ: آج کی وہ لغزش یا عمل جس سے بچنا چاہیے تھا، تلافی اور استغفار۔',
+      titlePlaceholder: 'آج کون سا ایسا عمل یا بات ہوئی جو نہیں ہونی چاہیے تھی؟',
+      bodyLabel: 'سچائی کے ساتھ اعتراف',
+      bodyPlaceholder: 'مایوس ہوئے بغیر سچائی سے لکھیں کہ آج کیا کوتاہی ہوئی اور اللہ سے معافی مانگیں...',
+    },
+    heart_to_allah: {
+      label: 'اللہ سے مناجات اور دعا',
+      shortLabel: 'دعا و مناجات',
+      description: 'آپ کی پریشانیاں، دل کی بات جو اللہ سے کہنا چاہتے ہیں اور آپ کی دعا۔',
+      titlePlaceholder: 'آج اللہ تعالیٰ سے دل کی کون سی بات کہنا چاہتے ہیں؟',
+      bodyLabel: 'اللہ سے دل کی بات',
+      bodyPlaceholder: 'بغیر کسی جھجک کے اپنے رب سے دل کی تمام باتیں کہہ دیں...',
+    },
+    past_experience: {
+      label: 'ماضی کے تجربات',
+      shortLabel: 'ماضی کی یاد',
+      description: 'گزرا ہوا وقت اور وہ واقعات جو یاد دلاتے ہیں کہ اللہ نے آپ کو کیسے سنبھالا۔',
+      titlePlaceholder: 'ماضی کا کون سا تجربہ آج بھی آپ کو حوصلہ دیتا ہے؟',
+      bodyLabel: 'واقعے کی تفصیل',
+      bodyPlaceholder: 'یاد کریں کہ تب کیا ہوا تھا اور اللہ نے کیسے راستہ نکالا...',
+    },
+  },
+};
+
+export const TRANSLATIONS: Record<AppLanguage, UITranslations> = {
+  en: EN_TRANSLATIONS,
+  ur: UR_TRANSLATIONS,
+};
+
+export function getTranslations(lang: AppLanguage): UITranslations {
+  return TRANSLATIONS[lang] ?? EN_TRANSLATIONS;
+}

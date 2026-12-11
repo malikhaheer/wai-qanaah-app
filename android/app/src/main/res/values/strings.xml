@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Wa\'i · وَعْيٌ</string>
+    <string name="title_activity_main">Wa\'i &amp; Qana\'ah · وَعْيٌ وَقَنَاعَةٌ</string>
+    <string name="package_name">com.waiqanaah.journal</string>
+    <string name="custom_url_scheme">com.waiqanaah.journal</string>
+    <string name="widget_description">Rotates your Tadabbur notes, worldly lessons, hardships, good deeds, and du\'a every 3 hours on your home screen.</string>
+</resources>

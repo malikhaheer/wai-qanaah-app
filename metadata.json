@@ -1,0 +1,6 @@
+{
+  "name": "Wa'i & Qana'ah",
+  "description": "A quiet spiritual journal for Tadabbur notes, worldly lessons, daily hardships and strength, pure good deeds, du'a, and a 3-hour rotating daily reflection widget.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
