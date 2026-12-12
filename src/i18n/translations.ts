@@ -13,6 +13,7 @@ export interface UITranslations {
   appName: string;
   nav: {
     today: string;
+    worship: string;
     journal: string;
     schedule: string;
     settings: string;
@@ -203,6 +204,74 @@ export interface UITranslations {
     installedLabel: string;
     iosInstallHint: string;
   };
+  worship: {
+    heading: string;
+    subheading: string;
+    tabZikr: string;
+    tabNamaz: string;
+    tabKahf: string;
+    todayCardZikrTitle: string;
+    todayCardNamazTitle: string;
+    todayCardKahfTitle: string;
+    todayTapToOpen: string;
+    todayCompleted: string;
+    todayRemaining: string;
+    zikrHeading: string;
+    zikrTapHint: string;
+    zikrTargetLabel: string;
+    zikrTodayTotal: string;
+    zikrLifetimeTotal: string;
+    zikrUndo: string;
+    zikrReset: string;
+    zikrNextPhrase: string;
+    zikrCompletedNotice: string;
+    zikrAddCustom: string;
+    zikrArabicPlaceholder: string;
+    zikrTranslitPlaceholder: string;
+    zikrMeaningPlaceholder: string;
+    zikrTargetPlaceholder: string;
+    zikrSaveCustom: string;
+    zikrReminderHeading: string;
+    zikrReminderDesc: string;
+    zikrReminderEvery: string;
+    zikrReminderActiveBannerTitle: string;
+    zikrReminderActiveBannerBody: string;
+    zikrReminderStartNow: string;
+    zikrReminderDismiss: string;
+    enableNotifications: string;
+    notificationsEnabled: string;
+    notificationsBlocked: string;
+    namazHeading: string;
+    namazSubheading: string;
+    namazFardProgress: string;
+    namazWeeklyTitle: string;
+    namazStreakLabel: string;
+    namazDaysUnit: string;
+    namazStatusNone: string;
+    namazStatusPrayed: string;
+    namazStatusJamaah: string;
+    namazStatusQada: string;
+    namazSunnahHeading: string;
+    namazTahajjud: string;
+    namazWitr: string;
+    namazTodayBtn: string;
+    prayers: {
+      fajr: { label: string; arabic: string };
+      dhuhr: { label: string; arabic: string };
+      asr: { label: string; arabic: string };
+      maghrib: { label: string; arabic: string };
+      isha: { label: string; arabic: string };
+    };
+    kahfHeading: string;
+    kahfArabicTitle: string;
+    kahfVirtueQuote: string;
+    kahfFridayNowBadge: string;
+    kahfUpcomingDesc: string;
+    kahfToggleLabel: string;
+    kahfMarkDone: string;
+    kahfCompletedThisFriday: string;
+    kahfFridaysCountLabel: string;
+  };
   offlineBanner: string;
   windows: Record<string, string>;
   categories: Record<EntryCategory, CategoryTranslation>;
@@ -212,6 +281,7 @@ const EN_TRANSLATIONS: UITranslations = {
   appName: "Wa'i & Qana'ah",
   nav: {
     today: 'Today',
+    worship: 'Worship',
     journal: 'Journal',
     schedule: '3-Hour Schedule',
     settings: 'Settings',
@@ -485,12 +555,83 @@ const EN_TRANSLATIONS: UITranslations = {
       bodyPlaceholder: 'Recall what happened and how Allah saw you through it...',
     },
   },
+  worship: {
+    heading: 'Zikr, Namaz & Jumu‘ah',
+    subheading: 'Keep your tongue moist with dhikr, guard your five daily prayers, and illuminate Fridays with Surah Al-Kahf.',
+    tabZikr: 'Zikr Counter',
+    tabNamaz: 'Namaz Tracker',
+    tabKahf: 'Surah Al-Kahf',
+    todayCardZikrTitle: 'Daily Zikr',
+    todayCardNamazTitle: 'Namaz Today',
+    todayCardKahfTitle: 'Friday · Surah Al-Kahf',
+    todayTapToOpen: 'Open',
+    todayCompleted: 'Completed',
+    todayRemaining: 'Not yet read',
+    zikrHeading: 'Digital Tasbih & Zikr',
+    zikrTapHint: 'Tap anywhere on the circle to count',
+    zikrTargetLabel: 'Target',
+    zikrTodayTotal: 'Today total',
+    zikrLifetimeTotal: 'All-time',
+    zikrUndo: 'Undo',
+    zikrReset: 'Reset',
+    zikrNextPhrase: 'Next Dhikr',
+    zikrCompletedNotice: 'MashaAllah — target completed! Continue or switch dhikr.',
+    zikrAddCustom: 'Add Custom Zikr',
+    zikrArabicPlaceholder: 'Arabic phrase (optional)',
+    zikrTranslitPlaceholder: 'Name / transliteration (required)',
+    zikrMeaningPlaceholder: 'Meaning / translation (optional)',
+    zikrTargetPlaceholder: 'Target count (e.g. 33 or 100)',
+    zikrSaveCustom: 'Add to List',
+    zikrReminderHeading: 'Zikr Reminder',
+    zikrReminderDesc: 'Gentle reminder to pause for a few moments of remembrance during your day.',
+    zikrReminderEvery: 'Remind every',
+    zikrReminderActiveBannerTitle: 'Time for a quiet moment of Zikr',
+    zikrReminderActiveBannerBody: 'Pause for a minute and glorify Allah Ta‘ala — even 33 tasbih refreshes the heart.',
+    zikrReminderStartNow: 'Count Zikr Now',
+    zikrReminderDismiss: 'Later',
+    enableNotifications: 'Allow Browser Notifications',
+    notificationsEnabled: 'Notifications enabled',
+    notificationsBlocked: 'Browser notifications blocked in site settings',
+    namazHeading: 'Five Daily Prayers',
+    namazSubheading: 'Record each obligatory prayer honestly to nurture consistency and khushu.',
+    namazFardProgress: 'Fard prayers completed',
+    namazWeeklyTitle: 'Last 7 Days Consistency',
+    namazStreakLabel: 'Full 5/5 streak',
+    namazDaysUnit: 'days',
+    namazStatusNone: 'Pending',
+    namazStatusPrayed: 'On Time',
+    namazStatusJamaah: "Jama'ah",
+    namazStatusQada: 'Qada',
+    namazSunnahHeading: 'Extra Night & Witr Prayers',
+    namazTahajjud: 'Tahajjud',
+    namazWitr: 'Witr Prayer',
+    namazTodayBtn: 'Today',
+    prayers: {
+      fajr: { label: 'Fajr', arabic: 'فَجْر' },
+      dhuhr: { label: 'Dhuhr', arabic: 'ظُهْر' },
+      asr: { label: 'Asr', arabic: 'عَصْر' },
+      maghrib: { label: 'Maghrib', arabic: 'مَغْرِب' },
+      isha: { label: 'Isha', arabic: 'عِشَاء' },
+    },
+    kahfHeading: 'Friday Surah Al-Kahf Reminder',
+    kahfArabicTitle: 'سُورَةُ الْكَهْفِ · Suratul Kahf (18)',
+    kahfVirtueQuote:
+      '“Whoever recites Surah Al-Kahf on Friday, a light will shine for him between the two Fridays.” (Al-Hakim & Al-Bayhaqi)',
+    kahfFridayNowBadge: 'Blessed Jumu‘ah Day / Night',
+    kahfUpcomingDesc:
+      'Every Thursday evening & Friday, your Surah Al-Kahf reminder activates automatically at the top of your app.',
+    kahfToggleLabel: 'Show automatic Friday Surah Al-Kahf reminder',
+    kahfMarkDone: 'Mark Surah Al-Kahf Read',
+    kahfCompletedThisFriday: 'Alhamdulillah — Completed for This Friday',
+    kahfFridaysCountLabel: 'Fridays completed',
+  },
 };
 
 const UR_TRANSLATIONS: UITranslations = {
   appName: 'وَعْيٌ وَقَنَاعَةٌ',
   nav: {
     today: 'آج',
+    worship: 'عبادات',
     journal: 'ڈائری',
     schedule: 'تین گھنٹے کا شیڈول',
     settings: 'ترتیبات',
@@ -760,6 +901,76 @@ const UR_TRANSLATIONS: UITranslations = {
       bodyLabel: 'واقعے کی تفصیل',
       bodyPlaceholder: 'یاد کریں کہ تب کیا ہوا تھا اور اللہ نے کیسے راستہ نکالا...',
     },
+  },
+  worship: {
+    heading: 'ذکر، نماز اور جمعہ',
+    subheading: 'زبان کو اللہ کے ذکر سے تر رکھیں، پانچوں نمازوں کی پابندی کریں اور جمعہ کو سورۃ الکہف سے منور کریں۔',
+    tabZikr: 'تسبیح و ذکر',
+    tabNamaz: 'نماز ٹریکر',
+    tabKahf: 'سورۃ الکہف',
+    todayCardZikrTitle: 'آج کا ذکر',
+    todayCardNamazTitle: 'آج کی نمازیں',
+    todayCardKahfTitle: 'جمعہ · سورۃ الکہف',
+    todayTapToOpen: 'کھولیں',
+    todayCompleted: 'مکمل ہو گئی',
+    todayRemaining: 'ابھی باقی ہے',
+    zikrHeading: 'ڈیجیٹل تسبیح و ذکر',
+    zikrTapHint: 'تسبیح گننے کے لیے دائرے پر ٹیپ کریں',
+    zikrTargetLabel: 'ہدف',
+    zikrTodayTotal: 'آج کا کل ذکر',
+    zikrLifetimeTotal: 'مجموعی ذکر',
+    zikrUndo: 'ایک کم',
+    zikrReset: 'صفر کریں',
+    zikrNextPhrase: 'اگلا ذکر',
+    zikrCompletedNotice: 'ماشاءاللہ — ہدف مکمل ہو گیا! جاری رکھیں یا اگلا ذکر منتخب کریں۔',
+    zikrAddCustom: 'اپنا ذکر شامل کریں',
+    zikrArabicPlaceholder: 'عربی الفاظ (اختیاری)',
+    zikrTranslitPlaceholder: 'ذکر کا نام یا الفاظ (ضروری)',
+    zikrMeaningPlaceholder: 'مفہوم یا ترجمہ (اختیاری)',
+    zikrTargetPlaceholder: 'تعداد کا ہدف (مثلاً ۳۳ یا ۱۰۰)',
+    zikrSaveCustom: 'فہرست میں شامل کریں',
+    zikrReminderHeading: 'ذکر کی یاددہانی',
+    zikrReminderDesc: 'دن کے دوران اللہ کے ذکر کے لیے پُرسکون وقفے کی یاددہانی۔',
+    zikrReminderEvery: 'یاددہانی کا وقفہ:',
+    zikrReminderActiveBannerTitle: 'ذکرِ الٰہی کا پُرسکون لمحہ',
+    zikrReminderActiveBannerBody: 'تھوڑا رک کر اللہ کی تسبیح پڑھ لیں — چند تسبیحات دل کو تازگی دیتی ہیں۔',
+    zikrReminderStartNow: 'ابھی ذکر کریں',
+    zikrReminderDismiss: 'بعد میں',
+    enableNotifications: 'فون نوٹیفکیشن آن کریں',
+    notificationsEnabled: 'نوٹیفکیشن آن ہیں',
+    notificationsBlocked: 'براؤزر کی سیٹنگز میں نوٹیفکیشن بند ہیں',
+    namazHeading: 'پانچ وقت کی نماز',
+    namazSubheading: 'نمازوں کی پابندی اور خشوع بڑھانے کے لیے اپنی روزانہ نمازیں درج کریں۔',
+    namazFardProgress: 'فرض نمازیں ادا ہوئیں',
+    namazWeeklyTitle: 'گزشتہ ۷ دن کی پابندی',
+    namazStreakLabel: 'مکمل ۵/۵ تسلسل',
+    namazDaysUnit: 'دن',
+    namazStatusNone: 'باقی ہے',
+    namazStatusPrayed: 'وقت پر ادا',
+    namazStatusJamaah: 'باجماعت',
+    namazStatusQada: 'قضا ادا',
+    namazSunnahHeading: 'تہجد اور وتر',
+    namazTahajjud: 'تہجد',
+    namazWitr: 'نمازِ وتر',
+    namazTodayBtn: 'آج',
+    prayers: {
+      fajr: { label: 'فجر', arabic: 'فَجْر' },
+      dhuhr: { label: 'ظہر', arabic: 'ظُهْر' },
+      asr: { label: 'عصر', arabic: 'عَصْر' },
+      maghrib: { label: 'مغرب', arabic: 'مَغْرِب' },
+      isha: { label: 'عشاء', arabic: 'عِشَاء' },
+    },
+    kahfHeading: 'جمعہ کو سورۃ الکہف کی یاددہانی',
+    kahfArabicTitle: 'سُورَةُ الْكَهْفِ · پارہ ۱۵–۱۶',
+    kahfVirtueQuote:
+      '«جو شخص جمعہ کے دن سورۃ الکہف کی تلاوت کرے اس کے لیے دو جمعوں کے درمیان نور روشن ہو جاتا ہے۔» (مستدرک حاکم و بیہقی)',
+    kahfFridayNowBadge: 'جمعۃ المبارک کا بابرکت وقت',
+    kahfUpcomingDesc:
+      'ہر جمعرات کی شام اور جمعہ کے پورے دن سورۃ الکہف کی یاددہانی خودکار طور پر ایپ میں ظاہر ہو جاتی ہے۔',
+    kahfToggleLabel: 'جمعہ کو سورۃ الکہف کی خودکار یاددہانی دکھائیں',
+    kahfMarkDone: 'سورۃ الکہف مکمل ہو گئی',
+    kahfCompletedThisFriday: 'الحمدللہ — اس جمعہ کی تلاوت مکمل',
+    kahfFridaysCountLabel: 'مکمل جمعے',
   },
 };
 

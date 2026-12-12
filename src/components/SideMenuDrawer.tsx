@@ -1,14 +1,17 @@
 import React, { useEffect } from 'react';
 import {
   BookOpen,
+  BookOpenCheck,
   Clock,
   Compass,
   Heart,
   Languages,
   Moon,
+  MoonStar,
   PenLine,
   Power,
   Settings,
+  Sparkles,
   Sun,
   Volume2,
   VolumeX,
@@ -26,6 +29,7 @@ import {
   ThemeMode,
 } from '../types/journal';
 import { AppTab } from './TopBar';
+import { WorshipSection } from './WorshipView';
 
 interface SideMenuDrawerProps {
   isOpen: boolean;
@@ -34,6 +38,12 @@ interface SideMenuDrawerProps {
   activeTab: AppTab;
   widgetEnabled: boolean;
   entries: JournalEntry[];
+  worshipSummary: {
+    todayZikrTotal: number;
+    todayNamazDone: number;
+    isFridayKahfDone: boolean;
+    inKahfWindow: boolean;
+  };
   ambient: {
     isPlaying: boolean;
     sound: AmbientSoundType;
@@ -42,6 +52,7 @@ interface SideMenuDrawerProps {
   };
   onClose: () => void;
   onSelectTab: (tab: AppTab) => void;
+  onOpenWorshipSection: (section: WorshipSection) => void;
   onOpenComposerCategory: (category: EntryCategory) => void;
   onBrowseJournalFilter: (filter: EntryCategory | 'all' | 'favorites') => void;
   onToggleWidgetEnabled: () => void;
@@ -56,9 +67,11 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
   activeTab,
   widgetEnabled,
   entries,
+  worshipSummary,
   ambient,
   onClose,
   onSelectTab,
+  onOpenWorshipSection,
   onOpenComposerCategory,
   onBrowseJournalFilter,
   onToggleWidgetEnabled,
@@ -97,6 +110,7 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
     meta?: string;
   }> = [
     { id: 'today', label: t.nav.today, Icon: Compass },
+    { id: 'worship', label: t.nav.worship, Icon: Sparkles },
     {
       id: 'journal',
       label: t.nav.journal,
@@ -135,10 +149,10 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
               animate={{ x: 0 }}
               exit={{ x: isUrdu ? '100%' : '-100%' }}
               transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-              className="relative z-10 flex h-full w-[86vw] max-w-[340px] flex-col border-e border-[#1C2420]/10 bg-[#FCFBF8] shadow-2xl dark:border-white/10 dark:bg-[#141A17]"
+              className="relative z-10 flex h-full w-[86vw] max-w-[340px] flex-col border-e border-[#1C2420]/10 bg-[#FCFBF8] pt-[env(safe-area-inset-top)] shadow-2xl dark:border-white/10 dark:bg-[#141A17]"
             >
               {/* Drawer Header */}
-              <div className="flex items-center justify-between gap-3 border-b border-[#1C2420]/10 px-5 py-4 dark:border-white/10">
+              <div className="flex items-center justify-between gap-3 border-b border-[#1C2420]/10 bg-gradient-to-r from-[#1F6A52]/[0.08] via-[#C4882E]/[0.05] to-transparent px-5 py-4 dark:border-white/10 dark:from-[#7FD1B2]/[0.08] dark:via-[#E7BE74]/[0.04]">
                 <div className="flex min-w-0 items-center gap-3">
                   <img
                     src="/pwa-192x192.png"
@@ -189,7 +203,7 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
                           }}
                           className={`flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-start text-sm font-medium transition-colors ${
                             active
-                              ? 'bg-[#2E4A3E]/10 text-[#1C2420] dark:bg-[#C6B08E]/15 dark:text-[#F2F0E9]'
+                              ? 'bg-[#1F6A52]/12 text-[#1C2420] dark:bg-[#7FD1B2]/15 dark:text-[#F2F0E9]'
                               : 'text-[#35403A] hover:bg-[#1C2420]/[0.04] dark:text-[#CBD3CE] dark:hover:bg-white/[0.04]'
                           }`}
                         >
@@ -197,7 +211,7 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
                             <Icon
                               className={`h-4 w-4 shrink-0 ${
                                 active
-                                  ? 'text-[#2E4A3E] dark:text-[#D5BE9C]'
+                                  ? 'text-[#1F6A52] dark:text-[#7FD1B2]'
                                   : 'text-[#647069] dark:text-[#9AA69F]'
                               }`}
                               aria-hidden="true"
@@ -212,6 +226,75 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
                         </button>
                       );
                     })}
+                  </div>
+                </section>
+
+                {/* Category 1B: Daily Worship & Reminders */}
+                <section
+                  aria-labelledby="menu-worship-heading"
+                  className="border-t border-[#1C2420]/10 pt-5 dark:border-white/10"
+                >
+                  <p
+                    id="menu-worship-heading"
+                    className="px-2 text-xs font-semibold text-[#5E6A63] dark:text-[#9CA7A1]"
+                  >
+                    {t.worship.heading}
+                  </p>
+                  <div className="mt-2 space-y-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onOpenWorshipSection('zikr');
+                        onClose();
+                      }}
+                      className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl bg-[#1F6A52]/[0.07] px-3 py-2 text-start text-sm font-medium text-[#1C2420] transition-colors hover:bg-[#1F6A52]/[0.12] dark:bg-[#7FD1B2]/[0.10] dark:text-[#F2F0E9] dark:hover:bg-[#7FD1B2]/[0.16]"
+                    >
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <Sparkles className="h-4 w-4 shrink-0 text-[#1F6A52] dark:text-[#7FD1B2]" aria-hidden="true" />
+                        <span className="truncate">{t.worship.tabZikr}</span>
+                      </span>
+                      <span className="shrink-0 text-xs font-semibold tabular-nums text-[#1F6A52] dark:text-[#7FD1B2]">
+                        {worshipSummary.todayZikrTotal}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onOpenWorshipSection('namaz');
+                        onClose();
+                      }}
+                      className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl bg-[#2D5D88]/[0.08] px-3 py-2 text-start text-sm font-medium text-[#1C2420] transition-colors hover:bg-[#2D5D88]/[0.13] dark:bg-[#8DC0EC]/[0.10] dark:text-[#F2F0E9] dark:hover:bg-[#8DC0EC]/[0.16]"
+                    >
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <MoonStar className="h-4 w-4 shrink-0 text-[#2D5D88] dark:text-[#8DC0EC]" aria-hidden="true" />
+                        <span className="truncate">{t.worship.tabNamaz}</span>
+                      </span>
+                      <span dir="ltr" className="shrink-0 text-xs font-semibold tabular-nums text-[#2D5D88] dark:text-[#8DC0EC]">
+                        {worshipSummary.todayNamazDone}/5
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onOpenWorshipSection('kahf');
+                        onClose();
+                      }}
+                      className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl bg-[#C4882E]/[0.09] px-3 py-2 text-start text-sm font-medium text-[#1C2420] transition-colors hover:bg-[#C4882E]/[0.15] dark:bg-[#E7BE74]/[0.10] dark:text-[#F2F0E9] dark:hover:bg-[#E7BE74]/[0.16]"
+                    >
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <BookOpenCheck className="h-4 w-4 shrink-0 text-[#A06B22] dark:text-[#E7BE74]" aria-hidden="true" />
+                        <span className="truncate">{t.worship.tabKahf}</span>
+                      </span>
+                      <span className="shrink-0 text-xs font-semibold text-[#A06B22] dark:text-[#E7BE74]">
+                        {worshipSummary.isFridayKahfDone
+                          ? t.worship.todayCompleted
+                          : worshipSummary.inKahfWindow
+                            ? t.worship.todayRemaining
+                            : t.worship.todayTapToOpen}
+                      </span>
+                    </button>
                   </div>
                 </section>
 

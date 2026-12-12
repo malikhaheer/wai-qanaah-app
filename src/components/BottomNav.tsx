@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, Clock, Compass, Settings } from 'lucide-react';
+import { BookOpen, Clock, Compass, Settings, Sparkles } from 'lucide-react';
 import { getTranslations } from '../i18n/translations';
 import { AppLanguage } from '../types/journal';
 import { AppTab } from './TopBar';
@@ -23,6 +23,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
     Icon: React.FC<{ className?: string }>;
   }> = [
     { id: 'today', label: t.nav.today, Icon: Compass },
+    { id: 'worship', label: t.nav.worship, Icon: Sparkles },
     { id: 'journal', label: t.nav.journal, Icon: BookOpen },
     {
       id: 'schedule',
@@ -37,7 +38,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
       aria-label="Mobile navigation"
       className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#1C2420]/10 bg-[#F7F6F2]/95 backdrop-blur-md pb-safe md:hidden dark:border-white/10 dark:bg-[#111614]/95"
     >
-      <div className="grid h-[58px] grid-cols-4 items-center">
+      <div className="grid h-[58px] grid-cols-5 items-center">
         {mobileTabs.map(({ id, label, Icon }) => {
           const isActive = activeTab === id;
           return (
@@ -45,9 +46,9 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               key={id}
               type="button"
               onClick={() => onSelectTab(id)}
-              className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2E4A3E] ${
+              className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1F6A52] ${
                 isActive
-                  ? 'text-[#2E4A3E] dark:text-[#D5BE9C]'
+                  ? 'text-[#1F6A52] dark:text-[#7FD1B2]'
                   : 'text-[#66726B] dark:text-[#8E9B94]'
               }`}
             >

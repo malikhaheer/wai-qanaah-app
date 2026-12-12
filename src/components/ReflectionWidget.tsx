@@ -192,7 +192,7 @@ export const ReflectionWidget: React.FC<ReflectionWidgetProps> = ({
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#AEBDAA]/20 via-[#D5BE9C]/10 to-transparent dark:from-[#9EB3A2]/10 dark:via-[#C6B08E]/5 dark:to-transparent"
+          className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-br from-[#1F6A52]/16 via-[#C4882E]/10 to-[#2D5D88]/8 dark:from-[#7FD1B2]/12 dark:via-[#E7BE74]/8 dark:to-[#8DC0EC]/6"
         />
 
         <div className="relative p-6 sm:p-8 lg:p-10">
@@ -242,10 +242,10 @@ export const ReflectionWidget: React.FC<ReflectionWidgetProps> = ({
           {/* Quiet progress hairline */}
           <div
             aria-hidden="true"
-            className="mt-3 h-[2px] w-full overflow-hidden rounded-full bg-[#1C2420]/8 dark:bg-white/10"
+            className="mt-3 h-[3px] w-full overflow-hidden rounded-full bg-[#1C2420]/8 dark:bg-white/10"
           >
             <div
-              className="h-full bg-[#2E4A3E]/65 transition-transform duration-300 dark:bg-[#C6B08E]/75"
+              className="h-full bg-gradient-to-r from-[#1F6A52] via-[#1E6E68] to-[#B37D2E] transition-transform duration-300 dark:from-[#7FD1B2] dark:via-[#7AD4CC] dark:to-[#E7BE74]"
               style={{ width: `${Math.max(4, progressPercent)}%` }}
             />
           </div>

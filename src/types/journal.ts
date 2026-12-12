@@ -68,3 +68,48 @@ export interface JournalBackupPayload {
   entries: JournalEntry[];
   settings: AppSettings;
 }
+
+export type PrayerId = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
+
+export type PrayerStatus = 'none' | 'prayed' | 'jamaah' | 'qada';
+
+export interface DailyNamazRecord {
+  dateKey: string; // YYYY-MM-DD local date
+  prayers: Record<PrayerId, PrayerStatus>;
+  tahajjud?: boolean;
+  witr?: boolean;
+}
+
+export interface ZikrItem {
+  id: string;
+  arabic: string;
+  transliteration: string;
+  meaningEn: string;
+  meaningUr: string;
+  target: number;
+  count: number;
+  isCustom?: boolean;
+}
+
+export interface ZikrReminderSettings {
+  enabled: boolean;
+  intervalHours: number; // e.g., 1, 2, 3, 4
+  lastRemindedAt: number; // timestamp ms
+}
+
+export interface KahfReminderSettings {
+  enabled: boolean;
+  completedFridays: string[]; // YYYY-MM-DD keys of Fridays completed
+}
+
+export interface WorshipState {
+  zikrItems: ZikrItem[];
+  activeZikrId: string;
+  todayZikrDate: string;
+  todayZikrTotal: number;
+  lifetimeZikrTotal: number;
+  zikrReminder: ZikrReminderSettings;
+  namazHistory: Record<string, DailyNamazRecord>;
+  kahf: KahfReminderSettings;
+}
+

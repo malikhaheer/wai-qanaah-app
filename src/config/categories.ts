@@ -29,8 +29,8 @@ export const CATEGORY_REGISTRY: Record<EntryCategory, CategoryDefinition> = {
     titlePlaceholder: 'What verse or meaning paused your heart today?',
     bodyLabel: 'Reflection & Context',
     bodyPlaceholder: 'Write what you noticed while reflecting on the ayah...',
-    accentTextClass: 'text-[#2E4A3E] dark:text-[#9EB3A2]',
-    subtleSurfaceClass: 'bg-[#2E4A3E]/[0.05] dark:bg-[#9EB3A2]/[0.08]',
+    accentTextClass: 'text-[#1F6A52] dark:text-[#7FD1B2]',
+    subtleSurfaceClass: 'bg-[#1F6A52]/[0.07] dark:bg-[#7FD1B2]/[0.10]',
   },
   world_lesson: {
     id: 'world_lesson',
@@ -42,8 +42,8 @@ export const CATEGORY_REGISTRY: Record<EntryCategory, CategoryDefinition> = {
     titlePlaceholder: 'What truth did the world teach you today?',
     bodyLabel: 'What Happened',
     bodyPlaceholder: 'Describe the moment, observation, or insight from today...',
-    accentTextClass: 'text-[#6A5A3E] dark:text-[#D5BE9C]',
-    subtleSurfaceClass: 'bg-[#B39468]/[0.08] dark:bg-[#D5BE9C]/[0.08]',
+    accentTextClass: 'text-[#A06B22] dark:text-[#E7BE74]',
+    subtleSurfaceClass: 'bg-[#C4882E]/[0.09] dark:bg-[#E7BE74]/[0.10]',
   },
   hardship: {
     id: 'hardship',
@@ -55,8 +55,8 @@ export const CATEGORY_REGISTRY: Record<EntryCategory, CategoryDefinition> = {
     titlePlaceholder: 'Name the hardship or test you faced today',
     bodyLabel: 'What Hardship I Faced',
     bodyPlaceholder: 'Write honestly about the weight or difficulty you experienced...',
-    accentTextClass: 'text-[#735147] dark:text-[#D8B4A6]',
-    subtleSurfaceClass: 'bg-[#8F6558]/[0.07] dark:bg-[#D8B4A6]/[0.08]',
+    accentTextClass: 'text-[#9A4B3C] dark:text-[#EB9E8F]',
+    subtleSurfaceClass: 'bg-[#9A4B3C]/[0.08] dark:bg-[#EB9E8F]/[0.10]',
   },
   good_deed: {
     id: 'good_deed',
@@ -68,8 +68,8 @@ export const CATEGORY_REGISTRY: Record<EntryCategory, CategoryDefinition> = {
     titlePlaceholder: 'What good deed did you offer purely for Allah?',
     bodyLabel: 'The Act of Goodness',
     bodyPlaceholder: 'Keep this private record to nurture gratitude and sincerity...',
-    accentTextClass: 'text-[#39574B] dark:text-[#A4C1B2]',
-    subtleSurfaceClass: 'bg-[#39574B]/[0.06] dark:bg-[#A4C1B2]/[0.08]',
+    accentTextClass: 'text-[#1E6E68] dark:text-[#7AD4CC]',
+    subtleSurfaceClass: 'bg-[#1E6E68]/[0.08] dark:bg-[#7AD4CC]/[0.10]',
   },
   regret_deed: {
     id: 'regret_deed',
@@ -81,8 +81,8 @@ export const CATEGORY_REGISTRY: Record<EntryCategory, CategoryDefinition> = {
     titlePlaceholder: "What did I do today that I shouldn't have done?",
     bodyLabel: 'What Happened Honestly',
     bodyPlaceholder: 'Acknowledge the slip honestly without despair, seeking Allah’s mercy...',
-    accentTextClass: 'text-[#7A4B42] dark:text-[#DFAAA0]',
-    subtleSurfaceClass: 'bg-[#7A4B42]/[0.07] dark:bg-[#DFAAA0]/[0.08]',
+    accentTextClass: 'text-[#8F4353] dark:text-[#E79CAC]',
+    subtleSurfaceClass: 'bg-[#8F4353]/[0.08] dark:bg-[#E79CAC]/[0.10]',
   },
   heart_to_allah: {
     id: 'heart_to_allah',
@@ -94,8 +94,8 @@ export const CATEGORY_REGISTRY: Record<EntryCategory, CategoryDefinition> = {
     titlePlaceholder: "What is on your heart for Allah Ta'ala today?",
     bodyLabel: "What I Want to Share with Allah",
     bodyPlaceholder: 'Speak freely and honestly to your Lord without filter...',
-    accentTextClass: 'text-[#4D5A68] dark:text-[#B4C4D4]',
-    subtleSurfaceClass: 'bg-[#4D5A68]/[0.06] dark:bg-[#B4C4D4]/[0.08]',
+    accentTextClass: 'text-[#2D5D88] dark:text-[#8DC0EC]',
+    subtleSurfaceClass: 'bg-[#2D5D88]/[0.08] dark:bg-[#8DC0EC]/[0.10]',
   },
   past_experience: {
     id: 'past_experience',
@@ -107,8 +107,8 @@ export const CATEGORY_REGISTRY: Record<EntryCategory, CategoryDefinition> = {
     titlePlaceholder: 'Which past experience still guides you?',
     bodyLabel: 'The Experience',
     bodyPlaceholder: 'Recall what happened and how Allah saw you through it...',
-    accentTextClass: 'text-[#6B5B4B] dark:text-[#CDBCA8]',
-    subtleSurfaceClass: 'bg-[#8A7560]/[0.07] dark:bg-[#CDBCA8]/[0.08]',
+    accentTextClass: 'text-[#6E568C] dark:text-[#C5B0E3]',
+    subtleSurfaceClass: 'bg-[#6E568C]/[0.08] dark:bg-[#C5B0E3]/[0.10]',
   },
 };
 
