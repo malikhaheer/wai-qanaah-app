@@ -1,5 +1,10 @@
 apply plugin: 'com.android.application'
 
+def ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.isInteger() ? System.getenv("GITHUB_RUN_NUMBER").toInteger() : 0
+def resolvedVersionCode = 10 + ciRunNumber
+def resolvedVersionName = "1.0.${resolvedVersionCode}"
+def sharedDebugKeystore = file('debug.keystore')
+
 android {
     namespace "com.waiqanaah.journal"
     compileSdk rootProject.ext.compileSdkVersion
@@ -7,8 +12,8 @@ android {
         applicationId "com.waiqanaah.journal"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode resolvedVersionCode
+        versionName resolvedVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,10 +21,25 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        debug {
+            if (sharedDebugKeystore.exists()) {
+                storeFile sharedDebugKeystore
+                storeType 'PKCS12'
+                storePassword 'android'
+                keyAlias 'androiddebugkey'
+                keyPassword 'android'
+            }
+        }
+    }
     buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            signingConfig signingConfigs.debug
         }
     }
 }
