@@ -28,8 +28,61 @@ jobs:
       - name: Build web assets and sync Android
         run: npm run build && npx cap sync android
 
-      - name: Verify shared signing keystore
-        run: test -f android/app/debug.keystore
+      - name: Ensure shared signing keystore
+        run: |
+          if [ ! -f android/app/debug.keystore ]; then
+            cat <<'EOF' | base64 -d > android/app/debug.keystore
+          MIIKjgIBAzCCCkQGCSqGSIb3DQEHAaCCCjUEggoxMIIKLTCCBHIGCSqGSIb3DQEHBqCCBGMwggRf
+          AgEAMIIEWAYJKoZIhvcNAQcBMFcGCSqGSIb3DQEFDTBKMCkGCSqGSIb3DQEFDDAcBAhdgTblJ4R8
+          pgICCAAwDAYIKoZIhvcNAgkFADAdBglghkgBZQMEASoEEDsWSssX90s4t2LWgMdqkhyAggPwudOh
+          GSC3zD+aXhWRyozT3O/4/oWc7s7FsNZYjsb6xkyi8TeKqU03N9ADC2h1SDVYOoUTU2mxqPpZR7HG
+          pPjbrRuAVxR20oj5seY3rldkTxvW6e7UKpLPf3ioK0GDNJMvFxzZmeL9rxgD8TNtRK8cqlKeQHaK
+          80ERXNziEGcDoy8ymvDwYg4n9OOD4NOL83QqKb1hgSB7UzXOm+d2nfLaHoAIFM155SROC48NG+Jc
+          etDdkTxjgxwPSxkyaQ9yhLdnUcH9SVhdhAE2ztYnDJiTNSa/EzdrC4ieAA9fEUoM+SMaf8tmb66O
+          YM111ZumSFKQXa1L67oP17kjgF4pND5/MTt91u9G7ceh0vQtJodj4DM5iYk/QLa/g+2UTz9MGn9v
+          ORmNf5YUUCsHgCtYEDWNZ3q9OAwPH9g0usM/CvLJpiRI0HFS+CxBBnC8baa9OSlO9XrqJCFLbu6v
+          G2LTAd3Kf0l/3rVbEpGhpx6EXjQiXKv0f2SvZvzlOsIg9LH7mzwxZR3k+go9n/mH5qLJQcmhGGRS
+          mtrLMLC2JhPYX08J5VqcQR/Y2xsElPxK6TZLT0oA5HnkayjVIZvSn7RSx5w2yO9NkqNcrDk+iPFU
+          TSgegKp7hJ4SuNG9LpsTjZx6wn9OlRgPHKmzFgcTmG7SWRB6iss4OYPz+hL+9BE4aVAoBwGB83a0
+          KDIGnr0scVbmDO/kXbrx3G/Kaim/Cb6bl8qYYieN8t62P03ZecSBHZYgUyhZERmjUWGNX97se5sG
+          aqwrhlK/UvyRoXTRJeV4gVmDCExbsL5G+4uRJq1e3RhJwGoW78RXKdNMorWt1GpjTsP/8HFzgWSA
+          Qiru/X9AI3rRHE6Uxy9tZl1y1zaRg6Ukg2xiYijidp2+5kGohSlb2or6v7jlyTMuVpjsbTqzNULvI
+          PxnODS21Mpl02d/0CrGM41XbwEgfcLNgEiU68EFmocUppALBRsScxgx1vre9WLfmwrRSTcRvQYeaJ
+          eThTw5jR2rU7/P9JCyvRieNVWRy03rvM7dR992s1WU1EZev6aiSzCDZ6uH2hfxzuKUAgRlTy4qcT
+          meKZhT8HAgbAPi9/CreqPakLgwBeitzF+THEmczmoYCLapWxuYW7/54KvzbYJA2RNQ0PaWDra046A
+          lkJlN0kmCLyVOlsUGvLbFjCowJRTQtqXX6xlkmM/mClOynvL/GAc6GOVXJcgt+ExLQ1gEJmTmcnRI5
+          dXQk/JyO+m/RsYJ+JOOp1uCF3lURZn76G77SerpIVdteChar+l5aJYxO3QmNsdqTRlzCSlGaC4wYo
+          P5uRGo7dgfGvA43NcrE+ex6FLAx9XFOsSMVTP1p6obMIIFswYJKoZIhvcNAQcBoIIFpASCBaAwggWc
+          MIIFmAYLKoZIhvcNAQwKAQKgggUxMIIFLTBXBgkqhkiG9w0BBQ0wSjApBgkqhkiG9w0BBQwwHAQI24
+          gI0y5vFwkCAggAMAwGCCqGSIb3DQIJBQAwHQYJYIZIAWUDBAEqBBBHXC6sc3bP5u+V+fKRhfQuBIIE
+          0Py6w/LYQx0LpmmWw4sU0QJ7Amm2GIsJMJJu4femdmNlR9EUYAqksTMw+V6KcD1XaPK5Bj50znw53g
+          bTbJWQ73caU6RqOsvUMIMcX7R/iOIsP7JHuy408jx2XLW3ci+AAm9RZhBq9HdTXUf3tBgmhJeDQHh
+          IxV7uEUW6xL6qLbzYTyEkIulViE5mpZBl9kBjx8Yqgoi3WXGAROyN1ViUJc5mSAdffsD2+w9gRoJe
+          SgIqjUqUMGpixwZEd9D0As9zXj55YuukgmE6dWFCE8LSOoOmYMr0H2NOKkVo0oS+lhEO6Ub/cczuW5
+          f/ZwhQGEgn8d3QeoiDnOxdya6c7NB6VNWC42eNjS7jUtl4IIG1K73lDOs9QpRGRj/LtCQFSmcgR7JU
+          /k+Ld2Ta8cfILEPVB/8d4HFEZyrZsQk9cTODw3V9/cBB84deRDQRdN4QZdWko6mTzZYTs/9C88SbO
+          3HrDSBdfNgzBTzrEdnkDcDN57q81tnM5USbVBn1iKnsq1i7CVEPZSYog0vA28GH5tFpXTfRcgr80+
+          W4i5pQJW0pewfix9dg81VsKZp4qtIxSOZi+1KAZNPCQ61UsxJNSAa+dclHxoVEIR+DkC3cKBuukNF6
+          On0GuR998rvYYYQr/2TYT3qrFsXwXubGt15iWser6eFOkyjI6Ys6Q9eVLtkfieqn4HGpO+kIMKYb1S
+          Ve4AMHfJSwcWXGgukTihmoVZjfLyPw7m9/B6TZF29iEES5kH+gTZplyAPqJYCYuDOBdeCvAl6oD7Yb
+          m9CgoMLzTHtdUEQ2B7KdkBTDEe5VVGCuMQ0QDhs32UfPObvk/fGZxHYbBNOMUyEoob8Hqs0K2ZlJoG
+          tt6BHmf5rZMydP6beOx26Ij7oyw6jOaewUqPPOzHsPcCxkdLd0h7NsxNao6PKQZQCDTw7vTMqOrCYb
+          cndnmIPPa9gRdaB3kVfHQDL9bXhCkJic3zTOMDoA4Qbmv1pMypsUTSdFO0i5LDr44nFYBlV/7kIRxh
+          fNq1/Let+u8ZCCkiLTYRu7Z1v7WdNX1RFxG6dZW+LxXGDEOeSNtTFiSOxSQT9f0e9WpZ9wvYVU/Jyt
+          UGFH27oR9YrWRvQQyBqnke+/4mAZvEhWQQlVc60cxA1YHFdfG1Iq+Zgvgeca9grH/ZInXmTQ2u7zyp
+          ufiXVI3x0Xc6RTQiDPzhLyl9rUpBXrtMFg9wEVgTDR2YOMX+RQN8hryP7MFU+Z7fqI3gS2LzYwfL3/
+          lLIg4lK/3XlG0NDdVtLz2XUQ7G5jfXonY3gI+D/4gSMfshznx38Xp+c8mMcAbojSf+MOeVa8z8M57d
+          dvw121l6QG4W7IJxVsZEhAqjJs+FIqGiH1AR98vayShrcGOOoE+ajdVqWU2VELYJvBhuhRoIhjVHQ9
+          BCHw9DohrDvT2ZMdoMi9yUN80v3cRdVLQ+Gp3io84AxCa0yqjlf6BbXiNkhRhbxK2zu5kzd98iNcnP
+          nZEvmkpepLaHY41XtRW6/Rkt29Q7vK0w4eFJ/McNg9GM1Z/hDJIj2XiQL23jd+Yh9FCoznOGpma7SN
+          0Qo+5dVi+5is5DEGktYZIJq33KVTdnIV6y6QqyTylEgYXICRt7Djyq5IZhHpJ9SosXCwMF4PWv9dVu
+          L3EFiuII/2MVQwIwYJKoZIhvcNAQkVMRYEFAA4pY8bT3amJ2QauxjLxi4mgoUXMC0GCSqGSIb3DQEJ
+          FDEgHh4AYQBuAGQAcgBvAGkAZABkAGUAYgB1AGcAawBlAHkwQTAxMA0GCWCGSAFlAwQCAQUABCBj1F
+          OQi4W7uB+A3E2OoSe5ynbVb7KbXhWbwIDgEYr77wQImmM+IR6woC4CAggA
+          EOF
+          fi
+          test -f android/app/debug.keystore
+          keytool -list -keystore android/app/debug.keystore -storetype PKCS12 -storepass android
 
       - name: Make Gradle wrapper executable
         run: chmod +x android/gradlew
