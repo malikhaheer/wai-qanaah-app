@@ -88,6 +88,15 @@ export function createDefaultZikrItems(): ZikrItem[] {
       target: 100,
       count: 0,
     },
+    {
+      id: 'zikr-other-hand',
+      arabic: 'أَذْكَارٌ مُتَفَرِّقَةٌ',
+      transliteration: 'Other Azkar (Hand / Tasbih)',
+      meaningEn: 'Counted on fingers or physical tasbih beads',
+      meaningUr: 'ہاتھ یا تسبیح پر پڑھے گئے دیگر اذکار',
+      target: 100,
+      count: 0,
+    },
   ];
 }
 
@@ -125,6 +134,11 @@ export function createDefaultWorshipState(): WorshipState {
       enabled: true,
       completedFridays: [],
     },
+    dailyReport: {
+      enabled: true,
+      hour: 22,
+      minute: 0,
+    },
   };
 }
 
@@ -137,13 +151,25 @@ export const worshipRepository = {
       const parsed = JSON.parse(raw) as Partial<WorshipState>;
       const todayKey = getLocalDateKey();
 
-      const zikrItems =
+      const loadedItems =
         Array.isArray(parsed.zikrItems) && parsed.zikrItems.length > 0
           ? parsed.zikrItems
           : defaults.zikrItems;
 
+      const hasOtherHand = loadedItems.some((item) => item.id === 'zikr-other-hand');
+      const otherHandDefault = defaults.zikrItems.find(
+        (item) => item.id === 'zikr-other-hand'
+      );
+      const zikrItems =
+        !hasOtherHand && otherHandDefault
+          ? [...loadedItems, otherHandDefault]
+          : loadedItems;
+
       const activeExists = zikrItems.some((item) => item.id === parsed.activeZikrId);
       const isSameDay = parsed.todayZikrDate === todayKey;
+
+      const parsedHour = parsed.dailyReport?.hour;
+      const parsedMinute = parsed.dailyReport?.minute;
 
       return {
         zikrItems,
@@ -175,6 +201,20 @@ export const worshipRepository = {
           completedFridays: Array.isArray(parsed.kahf?.completedFridays)
             ? parsed.kahf.completedFridays.filter((x): x is string => typeof x === 'string')
             : [],
+        },
+        dailyReport: {
+          enabled:
+            typeof parsed.dailyReport?.enabled === 'boolean'
+              ? parsed.dailyReport.enabled
+              : true,
+          hour:
+            typeof parsedHour === 'number' && parsedHour >= 0 && parsedHour <= 23
+              ? parsedHour
+              : 22,
+          minute:
+            typeof parsedMinute === 'number' && parsedMinute >= 0 && parsedMinute <= 59
+              ? parsedMinute
+              : 0,
         },
       };
     } catch {

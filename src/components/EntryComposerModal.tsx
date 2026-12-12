@@ -95,6 +95,18 @@ export const EntryComposerModal: React.FC<EntryComposerModalProps> = ({
 
   const activeCategoryTr = t.categories[category];
 
+  const handleFieldFocusCapture = (e: React.FocusEvent<HTMLFormElement>) => {
+    const target = e.target;
+    if (
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement
+    ) {
+      window.setTimeout(() => {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 180);
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmedTitle = title.trim();
@@ -148,11 +160,11 @@ export const EntryComposerModal: React.FC<EntryComposerModalProps> = ({
       aria-labelledby="composer-title"
       className="fixed inset-0 z-50 flex items-end justify-center bg-[#111614]/55 backdrop-blur-xs sm:items-center sm:p-4"
     >
-      <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-[#1C2420]/10 bg-[#FCFBF8] shadow-2xl sm:rounded-3xl dark:border-white/10 dark:bg-[#161C19]">
-        <div className="mx-auto mt-3 h-1.5 w-10 rounded-full bg-[#1C2420]/15 sm:hidden dark:bg-white/15" />
+      <div className="flex max-h-[94dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-[#1C2420]/10 bg-[#FCFBF8] shadow-2xl sm:max-h-[90dvh] sm:rounded-3xl dark:border-white/10 dark:bg-[#161C19]">
+        <div className="mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-[#1C2420]/15 sm:hidden dark:bg-white/15" />
 
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-[#1C2420]/10 px-5 py-4 sm:items-center sm:px-6 dark:border-white/10">
+        <div className="flex items-start justify-between gap-3 border-b border-[#1C2420]/10 px-5 py-3.5 sm:items-center sm:px-6 sm:py-4 dark:border-white/10">
           <div className="min-w-0">
             <h2
               id="composer-title"
@@ -192,8 +204,12 @@ export const EntryComposerModal: React.FC<EntryComposerModalProps> = ({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-hidden">
-          <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
+        <form
+          onSubmit={handleSubmit}
+          onFocusCapture={handleFieldFocusCapture}
+          className="flex flex-1 flex-col overflow-hidden"
+        >
+          <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5 pb-8 sm:px-6">
             <div>
               <span className="block text-xs font-semibold text-[#5E6A63] dark:text-[#9CA7A1]">
                 {t.composer.pillarLabel}

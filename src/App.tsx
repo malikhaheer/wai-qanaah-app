@@ -50,6 +50,7 @@ import { formatEntryDate, formatTodayHeading } from './utils/formatDate';
 import {
   exportNativeAndroidBackup,
   syncNativeAndroidWidget,
+  syncNativeNotifications,
 } from './utils/nativeWidgetBridge';
 import {
   buildTodaySchedule,
@@ -86,7 +87,10 @@ export function App() {
   const [manualOffset, setManualOffset] = useState(0);
   const [zikrBannerDue, setZikrBannerDue] = useState(false);
   const [kahfBannerDismissed, setKahfBannerDismissed] = useState(false);
+  const [dailyReportDismissedDate, setDailyReportDismissedDate] = useState<string>('');
   const lastNotifiedZikrSlotRef = useRef<number>(0);
+  const lastWebReportDateRef = useRef<string>('');
+  const lastWebKahfFridayRef = useRef<string>('');
 
   // Composer & Detail modal state
   const [composerOpen, setComposerOpen] = useState(false);
@@ -226,6 +230,94 @@ export function App() {
     inKahfWindow &&
     !isFridayKahfDone &&
     !kahfBannerDismissed;
+
+  const isDailyReportTimeReached =
+    now.getHours() > worship.dailyReport.hour ||
+    (now.getHours() === worship.dailyReport.hour &&
+      now.getMinutes() >= worship.dailyReport.minute);
+  const showDailyReportBanner =
+    worship.dailyReport.enabled &&
+    isDailyReportTimeReached &&
+    dailyReportDismissedDate !== todayDateKey;
+
+  // Sync Android AlarmManager notifications whenever worship data or language changes
+  useEffect(() => {
+    void syncNativeNotifications({
+      worship,
+      language: settings.language,
+      todayDateKey,
+      todayNamazDone,
+      todayZikrTotal,
+      isFridayKahfDone,
+      fridayKey,
+    });
+  }, [
+    worship,
+    settings.language,
+    todayDateKey,
+    todayNamazDone,
+    todayZikrTotal,
+    isFridayKahfDone,
+    fridayKey,
+  ]);
+
+  // Browser fallback notifications for 10 PM Daily Report & Friday Surah Al-Kahf
+  useEffect(() => {
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') {
+      return;
+    }
+
+    if (
+      worship.dailyReport.enabled &&
+      isDailyReportTimeReached &&
+      lastWebReportDateRef.current !== todayDateKey
+    ) {
+      lastWebReportDateRef.current = todayDateKey;
+      try {
+        const body =
+          settings.language === 'ur'
+            ? `آج آپ نے ${todayNamazDone}/5 نمازیں ادا کیں اور ${todayZikrTotal} اذکار گنے۔`
+            : `You offered ${todayNamazDone}/5 prayers and counted ${todayZikrTotal} azkar today.`;
+        new Notification(t.worship.dailyReportBannerTitle, {
+          body,
+          icon: '/pwa-192x192.png',
+        });
+      } catch {
+        // Ignore browser notification errors
+      }
+    }
+
+    if (
+      worship.kahf.enabled &&
+      inKahfWindow &&
+      !isFridayKahfDone &&
+      lastWebKahfFridayRef.current !== fridayKey
+    ) {
+      lastWebKahfFridayRef.current = fridayKey;
+      try {
+        new Notification(t.worship.kahfHeading, {
+          body: t.worship.kahfVirtueQuote,
+          icon: '/pwa-192x192.png',
+        });
+      } catch {
+        // Ignore browser notification errors
+      }
+    }
+  }, [
+    worship.dailyReport.enabled,
+    worship.kahf.enabled,
+    isDailyReportTimeReached,
+    todayDateKey,
+    todayNamazDone,
+    todayZikrTotal,
+    inKahfWindow,
+    isFridayKahfDone,
+    fridayKey,
+    settings.language,
+    t.worship.dailyReportBannerTitle,
+    t.worship.kahfHeading,
+    t.worship.kahfVirtueQuote,
+  ]);
 
   const handleOpenWorshipSection = (section: WorshipSection) => {
     setWorshipSection(section);
@@ -685,6 +777,50 @@ export function App() {
                       className="inline-flex min-h-[40px] items-center rounded-xl border border-[#1C2420]/12 px-3 py-2 text-xs font-medium text-[#4F5A54] transition-colors hover:bg-[#1C2420]/5 dark:border-white/12 dark:text-[#AAB5AE] dark:hover:bg-white/5 whitespace-nowrap"
                     >
                       {t.worship.zikrReminderDismiss}
+                    </button>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* Tonight's 10 PM Namaz & Azkar Summary Banner */}
+            {showDailyReportBanner && (
+              <section
+                aria-label={t.worship.dailyReportBannerTitle}
+                className="rounded-2xl border border-[#5A4E82]/25 bg-gradient-to-r from-[#5A4E82]/12 via-[#2D5D88]/8 to-[#FCFBF8] p-4 sm:p-5 dark:border-[#BEB0E8]/25 dark:from-[#BEB0E8]/12 dark:via-[#8DC0EC]/8 dark:to-[#171D1A]"
+              >
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#5A4E82]/15 text-[#5A4E82] dark:bg-[#BEB0E8]/15 dark:text-[#BEB0E8]">
+                      <MoonStar className="h-5 w-5" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <p className="font-display text-lg font-semibold text-[#1C2420] dark:text-[#F2F0E9]">
+                        {t.worship.dailyReportBannerTitle}
+                      </p>
+                      <p className="mt-0.5 text-xs leading-relaxed text-[#4F5A54] dark:text-[#AAB5AE] tabular-nums">
+                        {settings.language === 'ur'
+                          ? `آج آپ نے ${todayNamazDone}/5 نمازیں ادا کیں اور ${todayZikrTotal} اذکار گنے۔`
+                          : `You offered ${todayNamazDone}/5 prayers and counted ${todayZikrTotal} azkar today.`}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenWorshipSection('namaz')}
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#5A4E82] px-3.5 py-2 text-xs font-semibold text-[#F7F6F2] transition-colors hover:bg-[#493F6B] dark:bg-[#BEB0E8] dark:text-[#161C19] whitespace-nowrap"
+                    >
+                      <span>{t.worship.dailyReportOpenTracker}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDailyReportDismissedDate(todayDateKey)}
+                      aria-label={t.actions.close}
+                      className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl text-[#5E6A63] transition-colors hover:bg-[#1C2420]/5 dark:text-[#9CA7A1] dark:hover:bg-white/5"
+                    >
+                      <X className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
                 </div>

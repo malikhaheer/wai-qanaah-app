@@ -30,6 +30,12 @@ import {
   WorshipState,
   ZikrItem,
 } from '../types/journal';
+import {
+  getNativeNotificationPermission,
+  NativeNotifStatus,
+  requestNativeNotificationPermission,
+  sendNativeTestNotification,
+} from '../utils/nativeWidgetBridge';
 
 export type WorshipSection = 'zikr' | 'namaz' | 'kahf';
 
@@ -86,16 +92,25 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
   const [customTranslit, setCustomTranslit] = useState('');
   const [customMeaning, setCustomMeaning] = useState('');
   const [customTarget, setCustomTarget] = useState('33');
-  const [notifStatus, setNotifStatus] = useState<NotificationPermission | 'unsupported'>(
-    () =>
-      typeof window !== 'undefined' && 'Notification' in window
-        ? Notification.permission
-        : 'unsupported'
-  );
+  const [manualCountInput, setManualCountInput] = useState('');
+  const [manualAddedNote, setManualAddedNote] = useState<string | null>(null);
+  const [undoStacks, setUndoStacks] = useState<Record<string, number[]>>({});
+  const [notifStatus, setNotifStatus] = useState<NativeNotifStatus>('unsupported');
+  const [testSentFeedback, setTestSentFeedback] = useState(false);
 
   useEffect(() => {
     setSection(initialSection);
   }, [initialSection]);
+
+  useEffect(() => {
+    let active = true;
+    void getNativeNotificationPermission().then((status) => {
+      if (active) setNotifStatus(status);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const t = getTranslations(language);
   const isUrdu = language === 'ur';
@@ -112,51 +127,92 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
     [worship.zikrItems, worship.activeZikrId]
   );
 
-  const handleTapZikr = () => {
-    if (!activeZikr) return;
-    const nextCount = activeZikr.count + 1;
+  const applyZikrDelta = (delta: number) => {
+    if (!activeZikr || delta <= 0) return;
+    const nextCount = activeZikr.count + delta;
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-      if (nextCount === activeZikr.target) {
+      if (nextCount >= activeZikr.target && activeZikr.count < activeZikr.target) {
         navigator.vibrate([22, 45, 22]);
       } else {
         navigator.vibrate(12);
       }
     }
 
+    setUndoStacks((prev) => ({
+      ...prev,
+      [activeZikr.id]: [...(prev[activeZikr.id] ?? []).slice(-19), delta],
+    }));
+
     onUpdateWorship((prev) => {
       const sameDay = prev.todayZikrDate === todayKey;
       return {
         ...prev,
         todayZikrDate: todayKey,
-        todayZikrTotal: (sameDay ? prev.todayZikrTotal : 0) + 1,
-        lifetimeZikrTotal: prev.lifetimeZikrTotal + 1,
+        todayZikrTotal: (sameDay ? prev.todayZikrTotal : 0) + delta,
+        lifetimeZikrTotal: prev.lifetimeZikrTotal + delta,
         zikrReminder: {
           ...prev.zikrReminder,
           lastRemindedAt: Date.now(),
         },
         zikrItems: prev.zikrItems.map((item) =>
-          item.id === activeZikr.id ? { ...item, count: item.count + 1 } : item
+          item.id === activeZikr.id ? { ...item, count: item.count + delta } : item
         ),
       };
     });
   };
 
+  const handleTapZikr = () => {
+    applyZikrDelta(1);
+  };
+
+  const handleAddManualZikr = (delta: number) => {
+    const cleanDelta = Math.max(1, Math.min(50000, Math.floor(delta)));
+    if (!activeZikr || !Number.isFinite(cleanDelta) || cleanDelta <= 0) return;
+    applyZikrDelta(cleanDelta);
+    setManualAddedNote(`+${cleanDelta} ${t.worship.handTasbihAddedToast}`);
+    window.setTimeout(() => {
+      setManualAddedNote(null);
+    }, 2500);
+  };
+
+  const handleManualFormSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = parseInt(manualCountInput, 10);
+    if (!Number.isFinite(parsed) || parsed <= 0) return;
+    handleAddManualZikr(parsed);
+    setManualCountInput('');
+  };
+
   const handleUndoZikr = () => {
     if (!activeZikr || activeZikr.count <= 0) return;
-    onUpdateWorship((prev) => ({
+    const itemStack = undoStacks[activeZikr.id] ?? [];
+    const lastDelta = itemStack.length > 0 ? itemStack[itemStack.length - 1] : 1;
+    const revertDelta = Math.min(activeZikr.count, Math.max(1, lastDelta));
+
+    setUndoStacks((prev) => ({
       ...prev,
-      todayZikrTotal: Math.max(0, prev.todayZikrTotal - 1),
-      lifetimeZikrTotal: Math.max(0, prev.lifetimeZikrTotal - 1),
-      zikrItems: prev.zikrItems.map((item) =>
-        item.id === activeZikr.id
-          ? { ...item, count: Math.max(0, item.count - 1) }
-          : item
-      ),
+      [activeZikr.id]: itemStack.length > 0 ? itemStack.slice(0, -1) : [],
     }));
+
+    onUpdateWorship((prev) => {
+      const sameDay = prev.todayZikrDate === todayKey;
+      const baseToday = sameDay ? prev.todayZikrTotal : 0;
+      return {
+        ...prev,
+        todayZikrTotal: Math.max(0, baseToday - revertDelta),
+        lifetimeZikrTotal: Math.max(0, prev.lifetimeZikrTotal - revertDelta),
+        zikrItems: prev.zikrItems.map((item) =>
+          item.id === activeZikr.id
+            ? { ...item, count: Math.max(0, item.count - revertDelta) }
+            : item
+        ),
+      };
+    });
   };
 
   const handleResetZikr = () => {
     if (!activeZikr) return;
+    setUndoStacks((prev) => ({ ...prev, [activeZikr.id]: [] }));
     onUpdateWorship((prev) => ({
       ...prev,
       zikrItems: prev.zikrItems.map((item) =>
@@ -216,12 +272,32 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
   };
 
   const handleRequestNotifications = async () => {
-    if (typeof window === 'undefined' || !('Notification' in window)) return;
-    try {
-      const result = await Notification.requestPermission();
-      setNotifStatus(result);
-    } catch {
-      // Ignore permission rejection
+    const status = await requestNativeNotificationPermission();
+    setNotifStatus(status);
+  };
+
+  const handleSendTestNotification = async () => {
+    let status = notifStatus;
+    if (status === 'prompt') {
+      status = await requestNativeNotificationPermission();
+      setNotifStatus(status);
+    }
+    if (status !== 'granted') return;
+
+    const todayPrayersDone = countCompletedPrayers(worship.namazHistory[todayKey]);
+    const todayAzkar =
+      worship.todayZikrDate === todayKey ? worship.todayZikrTotal : 0;
+    const title = isUrdu
+      ? 'آج کی عبادت کی رپورٹ — وَعْيٌ وَقَنَاعَةٌ'
+      : "Tonight's Worship Report — Wa'i & Qana'ah";
+    const body = isUrdu
+      ? `آج آپ نے ${todayPrayersDone}/5 نمازیں ادا کیں اور ${todayAzkar} اذکار گنے۔`
+      : `You offered ${todayPrayersDone}/5 prayers and counted ${todayAzkar} azkar today.`;
+
+    const sent = await sendNativeTestNotification(title, body);
+    if (sent) {
+      setTestSentFeedback(true);
+      window.setTimeout(() => setTestSentFeedback(false), 3000);
     }
   };
 
@@ -351,6 +427,28 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
           {t.worship.subheading}
         </p>
       </div>
+
+      {/* Phone Notification Permission Banner (if not yet granted) */}
+      {notifStatus !== 'unsupported' && notifStatus !== 'granted' && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-[#2D5D88]/25 bg-[#2D5D88]/[0.07] p-4 sm:flex-row sm:items-center sm:justify-between dark:border-[#8DC0EC]/25 dark:bg-[#8DC0EC]/[0.08]">
+          <div className="flex items-start gap-3">
+            <Bell className="mt-0.5 h-5 w-5 shrink-0 text-[#2D5D88] dark:text-[#8DC0EC]" aria-hidden="true" />
+            <p className="text-xs leading-relaxed text-[#2C3A34] dark:text-[#D5DDD8]">
+              {notifStatus === 'denied'
+                ? t.worship.notificationsBlocked
+                : t.worship.notificationsPromptHint}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void handleRequestNotifications()}
+            className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#2D5D88] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#234A6E] dark:bg-[#8DC0EC] dark:text-[#161C19] whitespace-nowrap"
+          >
+            <Bell className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{t.worship.enablePhoneNotifications}</span>
+          </button>
+        </div>
+      )}
 
       {/* Section Segmented Control */}
       <div className="inline-flex flex-wrap items-center gap-1.5 rounded-2xl border border-[#1C2420]/10 bg-[#FCFBF8] p-1.5 dark:border-white/10 dark:bg-[#171D1A]">
@@ -503,6 +601,60 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{t.worship.zikrNextPhrase}</span>
                 </button>
+              </div>
+
+              {/* Hand / Physical Tasbih Count Addition */}
+              <div className="mt-6 w-full border-t border-[#1C2420]/10 pt-5 text-start dark:border-white/10">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-semibold text-[#1C2420] dark:text-[#F2F0E9]">
+                    {t.worship.handTasbihHeading}
+                  </p>
+                  {manualAddedNote && (
+                    <span className="text-xs font-semibold text-[#1F6A52] dark:text-[#7FD1B2]">
+                      {manualAddedNote}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-[#5E6A63] dark:text-[#9CA7A1]">
+                  {t.worship.handTasbihDesc}
+                </p>
+
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {[10, 33, 100].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => handleAddManualZikr(preset)}
+                      className="min-h-[42px] rounded-xl border border-[#1F6A52]/25 bg-[#1F6A52]/[0.07] px-3.5 py-2 text-xs font-semibold tabular-nums text-[#1F6A52] transition-colors hover:bg-[#1F6A52]/14 dark:border-[#7FD1B2]/25 dark:bg-[#7FD1B2]/[0.1] dark:text-[#7FD1B2]"
+                    >
+                      +{preset}
+                    </button>
+                  ))}
+
+                  <form
+                    onSubmit={handleManualFormSubmit}
+                    className="flex min-w-[180px] flex-1 items-center gap-2"
+                  >
+                    <input
+                      type="number"
+                      min={1}
+                      max={50000}
+                      inputMode="numeric"
+                      value={manualCountInput}
+                      onChange={(e) => setManualCountInput(e.target.value)}
+                      placeholder={t.worship.handTasbihPlaceholder}
+                      className="min-h-[42px] w-full rounded-xl border border-[#1C2420]/15 bg-white px-3 py-2 text-xs tabular-nums text-[#1C2420] dark:border-white/15 dark:bg-[#111614] dark:text-[#F2F0E9]"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!manualCountInput || parseInt(manualCountInput, 10) <= 0}
+                      className="inline-flex min-h-[42px] shrink-0 items-center gap-1 rounded-xl bg-[#1F6A52] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#185441] disabled:opacity-40 dark:bg-[#7FD1B2] dark:text-[#161C19]"
+                    >
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{t.worship.handTasbihAddBtn}</span>
+                    </button>
+                  </form>
+                </div>
               </div>
             </div>
           </section>
@@ -715,10 +867,6 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
                         <p className="text-xs font-medium text-[#1F6A52] dark:text-[#7FD1B2]">
                           {t.worship.notificationsEnabled}
                         </p>
-                      ) : notifStatus === 'denied' ? (
-                        <p className="text-xs text-[#647069] dark:text-[#9AA69F]">
-                          {t.worship.notificationsBlocked}
-                        </p>
                       ) : (
                         <button
                           type="button"
@@ -726,7 +874,7 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
                           className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#2D5D88]/30 px-3 py-1.5 text-xs font-medium text-[#2D5D88] hover:bg-[#2D5D88]/10 dark:border-[#8DC0EC]/30 dark:text-[#8DC0EC]"
                         >
                           <Bell className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>{t.worship.enableNotifications}</span>
+                          <span>{t.worship.enablePhoneNotifications}</span>
                         </button>
                       )}
                     </div>
@@ -1032,7 +1180,7 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
               </span>
             </div>
 
-            <div className="border-t border-[#1C2420]/10 pt-4 dark:border-white/10">
+            <div className="space-y-2 border-t border-[#1C2420]/10 pt-4 dark:border-white/10">
               <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-[#35403A] dark:text-[#CBD3CE]">
                 <input
                   type="checkbox"
@@ -1047,10 +1195,132 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
                 />
                 <span>{t.worship.kahfToggleLabel}</span>
               </label>
+              {worship.kahf.enabled && (
+                <p className="text-xs leading-relaxed text-[#5E6A63] dark:text-[#9CA7A1]">
+                  {t.worship.kahfNotifNote}
+                </p>
+              )}
             </div>
           </div>
         </section>
       )}
+
+      {/* 10:00 PM Daily Namaz & Azkar Report Card */}
+      <section className="rounded-3xl border border-[#5A4E82]/22 bg-[#5A4E82]/[0.05] p-5 sm:p-6 dark:border-[#BEB0E8]/22 dark:bg-[#BEB0E8]/[0.06]">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="max-w-xl">
+            <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#1C2420] dark:text-[#F2F0E9]">
+              {t.worship.dailyReportHeading}
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-[#5E6A63] dark:text-[#9CA7A1]">
+              {t.worship.dailyReportDesc}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() =>
+              onUpdateWorship((prev) => ({
+                ...prev,
+                dailyReport: {
+                  ...prev.dailyReport,
+                  enabled: !prev.dailyReport.enabled,
+                },
+              }))
+            }
+            aria-pressed={worship.dailyReport.enabled}
+            className={`inline-flex min-h-[42px] shrink-0 items-center gap-1.5 self-start rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
+              worship.dailyReport.enabled
+                ? 'bg-[#5A4E82] text-white dark:bg-[#BEB0E8] dark:text-[#161C19]'
+                : 'border border-[#1C2420]/15 text-[#5E6A63] dark:border-white/15 dark:text-[#9CA7A1]'
+            }`}
+          >
+            {worship.dailyReport.enabled ? (
+              <>
+                <Bell className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t.menu.activeLabel}</span>
+              </>
+            ) : (
+              <>
+                <BellOff className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t.menu.offLabel}</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        {worship.dailyReport.enabled && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#1C2420]/10 pt-4 dark:border-white/10">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-medium text-[#5E6A63] dark:text-[#9CA7A1]">
+                {t.worship.dailyReportTimeLabel}:
+              </span>
+              {[
+                { hour: 21, minute: 0, label: '9:00 PM' },
+                { hour: 21, minute: 30, label: '9:30 PM' },
+                { hour: 22, minute: 0, label: '10:00 PM' },
+                { hour: 22, minute: 30, label: '10:30 PM' },
+                { hour: 23, minute: 0, label: '11:00 PM' },
+              ].map((slot) => {
+                const selected =
+                  worship.dailyReport.hour === slot.hour &&
+                  worship.dailyReport.minute === slot.minute;
+                return (
+                  <button
+                    key={slot.label}
+                    type="button"
+                    onClick={() =>
+                      onUpdateWorship((prev) => ({
+                        ...prev,
+                        dailyReport: {
+                          ...prev.dailyReport,
+                          hour: slot.hour,
+                          minute: slot.minute,
+                        },
+                      }))
+                    }
+                    className={`min-h-[38px] rounded-xl border px-3 py-1 text-xs font-semibold tabular-nums transition-colors ${
+                      selected
+                        ? 'border-[#5A4E82] bg-[#5A4E82] text-white dark:border-[#BEB0E8] dark:bg-[#BEB0E8] dark:text-[#161C19]'
+                        : 'border-[#1C2420]/15 text-[#35403A] hover:bg-[#1C2420]/5 dark:border-white/15 dark:text-[#CBD3CE]'
+                    }`}
+                  >
+                    {slot.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {notifStatus !== 'unsupported' && (
+              <div className="flex flex-wrap items-center gap-2.5">
+                {notifStatus === 'granted' ? (
+                  <button
+                    type="button"
+                    onClick={() => void handleSendTestNotification()}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#5A4E82]/30 bg-white/70 px-3.5 py-2 text-xs font-semibold text-[#5A4E82] transition-colors hover:bg-[#5A4E82]/10 dark:border-[#BEB0E8]/30 dark:bg-white/5 dark:text-[#BEB0E8]"
+                  >
+                    <Bell className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>
+                      {testSentFeedback
+                        ? t.worship.dailyReportTestSent
+                        : t.worship.dailyReportTestBtn}
+                    </span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void handleRequestNotifications()}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#5A4E82] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#493F6B] dark:bg-[#BEB0E8] dark:text-[#161C19]"
+                  >
+                    <Bell className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{t.worship.enablePhoneNotifications}</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </section>
     </div>
   );
 };

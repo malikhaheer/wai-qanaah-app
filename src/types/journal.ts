@@ -103,6 +103,12 @@ export interface KahfReminderSettings {
   completedFridays: string[]; // YYYY-MM-DD keys of Fridays completed
 }
 
+export interface DailyReportSettings {
+  enabled: boolean;
+  hour: number; // 0-23, default 22 (10:00 PM)
+  minute: number; // 0-59, default 0
+}
+
 export interface WorshipState {
   zikrItems: ZikrItem[];
   activeZikrId: string;
@@ -112,5 +118,6 @@ export interface WorshipState {
   zikrReminder: ZikrReminderSettings;
   namazHistory: Record<string, DailyNamazRecord>;
   kahf: KahfReminderSettings;
+  dailyReport: DailyReportSettings;
 }
 

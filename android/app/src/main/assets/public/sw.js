@@ -87,7 +87,7 @@ define(['./workbox-afac4cd2'], (function (workbox) { 'use strict';
     "revision": "aadab9ad87cda9e892fe320cc87333aa"
   }, {
     "url": "index.html",
-    "revision": "272f56e6801678a5b9636a8167e549b1"
+    "revision": "332428673e447e630a96e1ed4eac9674"
   }, {
     "url": "favicon.png",
     "revision": "64d77cbed453ff5fb6b413c7594ca160"
@@ -101,13 +101,22 @@ define(['./workbox-afac4cd2'], (function (workbox) { 'use strict';
     "url": "assets/workbox-window.prod.es5-Bd17z0YL.js",
     "revision": null
   }, {
-    "url": "assets/index-D4fcFarh.js",
+    "url": "assets/index-FPU4uQrU.css",
     "revision": null
   }, {
-    "url": "assets/index-BkjhcThp.css",
+    "url": "assets/index-CJAuNR7o.js",
     "revision": null
   }, {
     "url": "assets/aistudio/image_1d9ae2a0-1_0e3e514e.jpg",
+    "revision": null
+  }, {
+    "url": "assets/aistudio/Screenshot_20261212_104417_Wa_i___df666426.jpg",
+    "revision": null
+  }, {
+    "url": "assets/aistudio/Screenshot_20261212_102048_Chrome_67b621e0.jpg",
+    "revision": null
+  }, {
+    "url": "assets/aistudio/Screenshot_20261212_102033_Chrome_400f00e6.jpg",
     "revision": null
   }, {
     "url": "assets/aistudio/Screenshot_20261212_095552_Package_installer_eadaef58.jpg",

@@ -1,5 +1,6 @@
 package com.waiqanaah.journal;
 
+import android.Manifest;
 import android.app.Activity;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
@@ -8,21 +9,34 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
+import android.provider.Settings;
 import androidx.activity.result.ActivityResult;
 import com.getcapacitor.JSObject;
+import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
-@CapacitorPlugin(name = "WaiWidgetBridge")
+@CapacitorPlugin(
+    name = "WaiWidgetBridge",
+    permissions = {
+        @Permission(
+            alias = WaiWidgetBridgePlugin.NOTIFICATIONS_ALIAS,
+            strings = { Manifest.permission.POST_NOTIFICATIONS }
+        )
+    }
+)
 public class WaiWidgetBridgePlugin extends Plugin {
 
+    static final String NOTIFICATIONS_ALIAS = "notifications";
     private String pendingBackupContent;
 
     @PluginMethod
@@ -193,5 +207,115 @@ public class WaiWidgetBridgePlugin extends Plugin {
         } catch (Exception e) {
             call.reject("Could not read backup file: " + e.getMessage());
         }
+    }
+
+    @PluginMethod
+    public void syncNotifications(PluginCall call) {
+        String language = call.getString("language", "en");
+        String todayDateKey = call.getString("todayDateKey", "");
+        Integer todayNamazDone = call.getInt("todayNamazDone", 0);
+        Integer todayZikrTotal = call.getInt("todayZikrTotal", 0);
+        Boolean dailyReportEnabled = call.getBoolean("dailyReportEnabled", true);
+        Integer dailyReportHour = call.getInt("dailyReportHour", 22);
+        Integer dailyReportMinute = call.getInt("dailyReportMinute", 0);
+        Boolean kahfEnabled = call.getBoolean("kahfEnabled", true);
+        Boolean kahfDoneThisFriday = call.getBoolean("kahfDoneThisFriday", false);
+        String kahfFridayKey = call.getString("kahfFridayKey", "");
+        Boolean zikrReminderEnabled = call.getBoolean("zikrReminderEnabled", true);
+        Integer zikrIntervalHours = call.getInt("zikrIntervalHours", 2);
+        Double zikrLastRemindedAtDouble = call.getDouble("zikrLastRemindedAt", (double) System.currentTimeMillis());
+
+        long zikrLastAt = zikrLastRemindedAtDouble != null
+            ? zikrLastRemindedAtDouble.longValue()
+            : System.currentTimeMillis();
+
+        WaiNotificationScheduler.saveConfigAndSchedule(
+            getContext(),
+            language,
+            todayDateKey,
+            todayNamazDone != null ? todayNamazDone : 0,
+            todayZikrTotal != null ? todayZikrTotal : 0,
+            dailyReportEnabled == null || dailyReportEnabled,
+            dailyReportHour != null ? dailyReportHour : 22,
+            dailyReportMinute != null ? dailyReportMinute : 0,
+            kahfEnabled == null || kahfEnabled,
+            kahfDoneThisFriday != null && kahfDoneThisFriday,
+            kahfFridayKey,
+            zikrReminderEnabled == null || zikrReminderEnabled,
+            zikrIntervalHours != null ? zikrIntervalHours : 2,
+            zikrLastAt
+        );
+
+        JSObject ret = new JSObject();
+        ret.put("synced", true);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void getNotificationPermissionStatus(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("status", resolveNotificationPermissionString());
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void requestNotificationPermission(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (WaiNotificationScheduler.hasNotificationPermission(getContext())) {
+                WaiNotificationScheduler.rescheduleAll(getContext());
+                JSObject ret = new JSObject();
+                ret.put("status", "granted");
+                call.resolve(ret);
+                return;
+            }
+            requestPermissionForAlias(NOTIFICATIONS_ALIAS, call, "notificationsPermsCallback");
+            return;
+        }
+
+        boolean enabled = WaiNotificationScheduler.hasNotificationPermission(getContext());
+        if (!enabled && getActivity() != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+            intent.putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName());
+            getActivity().startActivity(intent);
+        }
+        JSObject ret = new JSObject();
+        ret.put("status", enabled ? "granted" : "denied");
+        call.resolve(ret);
+    }
+
+    @PermissionCallback
+    private void notificationsPermsCallback(PluginCall call) {
+        if (call == null) {
+            return;
+        }
+        boolean granted = WaiNotificationScheduler.hasNotificationPermission(getContext());
+        if (granted) {
+            WaiNotificationScheduler.rescheduleAll(getContext());
+        }
+        JSObject ret = new JSObject();
+        ret.put("status", granted ? "granted" : "denied");
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void sendTestNotification(PluginCall call) {
+        boolean sent = WaiNotificationScheduler.sendTestReportNotification(getContext());
+        JSObject ret = new JSObject();
+        ret.put("sent", sent);
+        call.resolve(ret);
+    }
+
+    private String resolveNotificationPermissionString() {
+        if (WaiNotificationScheduler.hasNotificationPermission(getContext())) {
+            return "granted";
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            PermissionState state = getPermissionState(NOTIFICATIONS_ALIAS);
+            if (state == PermissionState.DENIED) {
+                return "denied";
+            }
+            return "prompt";
+        }
+        return "denied";
     }
 }

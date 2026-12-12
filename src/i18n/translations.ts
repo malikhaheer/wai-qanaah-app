@@ -279,6 +279,21 @@ export interface UITranslations {
     kahfMarkDone: string;
     kahfCompletedThisFriday: string;
     kahfFridaysCountLabel: string;
+    kahfNotifNote: string;
+    handTasbihHeading: string;
+    handTasbihDesc: string;
+    handTasbihPlaceholder: string;
+    handTasbihAddBtn: string;
+    handTasbihAddedToast: string;
+    dailyReportHeading: string;
+    dailyReportDesc: string;
+    dailyReportTimeLabel: string;
+    dailyReportTestBtn: string;
+    dailyReportTestSent: string;
+    dailyReportBannerTitle: string;
+    dailyReportOpenTracker: string;
+    enablePhoneNotifications: string;
+    notificationsPromptHint: string;
   };
   offlineBanner: string;
   windows: Record<string, string>;
@@ -640,6 +655,25 @@ const EN_TRANSLATIONS: UITranslations = {
     kahfMarkDone: 'Mark Surah Al-Kahf Read',
     kahfCompletedThisFriday: 'Alhamdulillah — Completed for This Friday',
     kahfFridaysCountLabel: 'Fridays completed',
+    kahfNotifNote:
+      'Phone notifications remind you on Thursday evening (7:00 PM) and Friday morning (9:00 AM) until marked read.',
+    handTasbihHeading: 'Log Hand / Physical Tasbih',
+    handTasbihDesc:
+      'Recited on your fingers or tasbih beads? Add that number to the selected dhikr for a complete daily & all-time count.',
+    handTasbihPlaceholder: 'Count (e.g. 50)',
+    handTasbihAddBtn: 'Add Count',
+    handTasbihAddedToast: 'Added to count',
+    dailyReportHeading: '10:00 PM Daily Namaz & Azkar Report',
+    dailyReportDesc:
+      'Sends a nightly notification summarizing how many prayers you offered and how many azkar you counted today.',
+    dailyReportTimeLabel: 'Report time',
+    dailyReportTestBtn: 'Send Test Notification',
+    dailyReportTestSent: 'Test notification sent!',
+    dailyReportBannerTitle: "Tonight's Worship Report",
+    dailyReportOpenTracker: 'Update Namaz / Zikr',
+    enablePhoneNotifications: 'Allow Phone Notifications',
+    notificationsPromptHint:
+      'Allow notifications so 10 PM reports, Zikr reminders & Friday Surah Al-Kahf alerts arrive even when the app is closed.',
   },
 };
 
@@ -995,6 +1029,25 @@ const UR_TRANSLATIONS: UITranslations = {
     kahfMarkDone: 'سورۃ الکہف مکمل ہو گئی',
     kahfCompletedThisFriday: 'الحمدللہ — اس جمعہ کی تلاوت مکمل',
     kahfFridaysCountLabel: 'مکمل جمعے',
+    kahfNotifNote:
+      'فون پر جمعرات شام ۷ بجے اور جمعہ صبح ۹ بجے سورۃ الکہف کا نوٹیفکیشن خودکار آتا ہے جب تک مکمل نہ نشان لگائیں۔',
+    handTasbihHeading: 'ہاتھ یا تسبیح پر پڑھے گئے اذکار شامل کریں',
+    handTasbihDesc:
+      'اگر آپ نے انگلیوں یا تسبیح پر ذکر پڑھا ہے تو مکمل یومیہ اور مجموعی حساب کے لیے یہاں تعداد درج کریں۔',
+    handTasbihPlaceholder: 'تعداد لکھیں (مثلاً ۵۰)',
+    handTasbihAddBtn: 'شامل کریں',
+    handTasbihAddedToast: 'تعداد شامل ہو گئی',
+    dailyReportHeading: 'روزانہ رات ۱۰ بجے نماز اور اذکار کی رپورٹ',
+    dailyReportDesc:
+      'رات کو خودکار نوٹیفکیشن موصول کریں کہ آج آپ نے کتنی نمازیں ادا کیں اور کتنے اذکار گنے۔',
+    dailyReportTimeLabel: 'رپورٹ کا وقت',
+    dailyReportTestBtn: 'ٹیسٹ نوٹیفکیشن بھیجیں',
+    dailyReportTestSent: 'ٹیسٹ نوٹیفکیشن بھیج دیا گیا!',
+    dailyReportBannerTitle: 'آج کی عبادت کی رپورٹ',
+    dailyReportOpenTracker: 'نماز یا ذکر اپڈیٹ کریں',
+    enablePhoneNotifications: 'فون نوٹیفکیشن کی اجازت دیں',
+    notificationsPromptHint:
+      'نوٹیفکیشن آن کریں تاکہ رات ۱۰ بجے کی رپورٹ، ذکر کی یاددہانی اور جمعہ سورۃ الکہف کا پیغام ایپ بند ہونے پر بھی ملے۔',
   },
 };
 
