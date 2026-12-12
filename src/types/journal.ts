@@ -67,6 +67,7 @@ export interface JournalBackupPayload {
   exportedAt: string;
   entries: JournalEntry[];
   settings: AppSettings;
+  worship?: WorshipState;
 }
 
 export type PrayerId = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';

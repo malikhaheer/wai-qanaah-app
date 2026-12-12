@@ -12,6 +12,11 @@ interface WaiWidgetBridgePlugin {
     theme: ThemeMode;
   }): Promise<{ synced: boolean }>;
   requestPinWidget(): Promise<{ supported: boolean; requested: boolean }>;
+  exportBackupFile(options: {
+    fileName: string;
+    content: string;
+  }): Promise<{ saved: boolean; cancelled: boolean }>;
+  importBackupFile(): Promise<{ cancelled: boolean; content?: string }>;
 }
 
 const WaiWidgetBridge = registerPlugin<WaiWidgetBridgePlugin>('WaiWidgetBridge');
@@ -65,4 +70,43 @@ export async function requestPinAndroidHomeWidget(): Promise<{
   } catch {
     return { supported: false, requested: false };
   }
+}
+
+/**
+ * Saves a JSON backup file directly via Android Storage Access Framework (ACTION_CREATE_DOCUMENT).
+ */
+export async function exportNativeAndroidBackup(
+  fileName: string,
+  content: string
+): Promise<{ handled: boolean; saved: boolean; cancelled: boolean }> {
+  if (!isNativeAndroidApp()) {
+    return { handled: false, saved: false, cancelled: false };
+  }
+
+  const res = await WaiWidgetBridge.exportBackupFile({ fileName, content });
+  return {
+    handled: true,
+    saved: Boolean(res?.saved),
+    cancelled: Boolean(res?.cancelled),
+  };
+}
+
+/**
+ * Opens Android's system file picker (ACTION_OPEN_DOCUMENT) and returns the selected JSON file text.
+ */
+export async function importNativeAndroidBackup(): Promise<{
+  handled: boolean;
+  cancelled: boolean;
+  content?: string;
+}> {
+  if (!isNativeAndroidApp()) {
+    return { handled: false, cancelled: false };
+  }
+
+  const res = await WaiWidgetBridge.importBackupFile();
+  return {
+    handled: true,
+    cancelled: Boolean(res?.cancelled),
+    content: res?.content,
+  };
 }

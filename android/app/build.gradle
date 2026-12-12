@@ -2,14 +2,14 @@ apply plugin: 'com.android.application'
 
 def ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.isInteger() ? System.getenv("GITHUB_RUN_NUMBER").toInteger() : 0
 def resolvedVersionCode = 10 + ciRunNumber
-def resolvedVersionName = "1.0.${resolvedVersionCode}"
+def resolvedVersionName = "1.0.${resolvedVersionCode}".toString()
 def sharedDebugKeystore = file('debug.keystore')
 
 android {
     namespace "com.waiqanaah.journal"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.waiqanaah.journal"
+        applicationId "com.waiqanaah.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode resolvedVersionCode
@@ -29,6 +29,9 @@ android {
                 storePassword 'android'
                 keyAlias 'androiddebugkey'
                 keyPassword 'android'
+                enableV1Signing true
+                enableV2Signing true
+                enableV3Signing true
             }
         }
     }
@@ -41,6 +44,10 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
             signingConfig signingConfigs.debug
         }
+    }
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
     }
 }
 

@@ -47,7 +47,10 @@ import {
   WorshipState,
 } from './types/journal';
 import { formatEntryDate, formatTodayHeading } from './utils/formatDate';
-import { syncNativeAndroidWidget } from './utils/nativeWidgetBridge';
+import {
+  exportNativeAndroidBackup,
+  syncNativeAndroidWidget,
+} from './utils/nativeWidgetBridge';
 import {
   buildTodaySchedule,
   getCountdownToNextWindow,
@@ -361,23 +364,38 @@ export function App() {
     setEntries((prev) => prev.filter((e) => !e.isStarter));
   };
 
-  const handleExportBackup = () => {
-    const payload = journalRepository.exportBackup(entries, settings);
-    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+  const getBackupJson = useCallback(() => {
+    const payload = journalRepository.exportBackup(entries, settings, worship);
+    return JSON.stringify(payload, null, 2);
+  }, [entries, settings, worship]);
+
+  const handleExportBackup = async (): Promise<'saved' | 'cancelled'> => {
+    const jsonText = getBackupJson();
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    const fileName = `wai-qanaah-backup-${dateStamp}.json`;
+
+    const nativeRes = await exportNativeAndroidBackup(fileName, jsonText);
+    if (nativeRes.handled) {
+      return nativeRes.saved ? 'saved' : 'cancelled';
+    }
+
+    const blob = new Blob([jsonText], {
       type: 'application/json',
     });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    const dateStamp = new Date().toISOString().slice(0, 10);
     link.href = url;
-    link.download = `wai-qanaah-backup-${dateStamp}.json`;
+    link.download = fileName;
     document.body.appendChild(link);
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
+    return 'saved';
   };
 
-  const handleImportBackup = (rawJson: string): { importedCount: number } => {
+  const handleImportBackup = (
+    rawJson: string
+  ): { importedCount: number; restoredWorship: boolean } => {
     const parsed = journalRepository.parseBackup(rawJson);
     setEntries((prev) => {
       const existingIds = new Set(prev.map((e) => e.id));
@@ -387,7 +405,52 @@ export function App() {
       );
       return merged;
     });
-    return { importedCount: parsed.entries.length };
+
+    let restoredWorship = false;
+    if (parsed.worship) {
+      const incoming = parsed.worship;
+      restoredWorship = true;
+      setWorship((prev) => {
+        const mergedFridays = Array.from(
+          new Set([
+            ...(prev.kahf.completedFridays ?? []),
+            ...(incoming.kahf?.completedFridays ?? []),
+          ])
+        );
+        const existingZikrIds = new Set(prev.zikrItems.map((z) => z.id));
+        const extraZikr = Array.isArray(incoming.zikrItems)
+          ? incoming.zikrItems.filter((z) => !existingZikrIds.has(z.id))
+          : [];
+        const mergedZikrItems = prev.zikrItems
+          .map((item) => {
+            const match = incoming.zikrItems?.find((z) => z.id === item.id);
+            return match && item.count === 0 && match.count > 0
+              ? { ...item, count: match.count }
+              : item;
+          })
+          .concat(extraZikr);
+
+        return {
+          ...prev,
+          zikrItems: mergedZikrItems,
+          todayZikrTotal: Math.max(prev.todayZikrTotal, incoming.todayZikrTotal ?? 0),
+          lifetimeZikrTotal: Math.max(
+            prev.lifetimeZikrTotal,
+            incoming.lifetimeZikrTotal ?? 0
+          ),
+          namazHistory: {
+            ...(incoming.namazHistory ?? {}),
+            ...prev.namazHistory,
+          },
+          kahf: {
+            ...prev.kahf,
+            completedFridays: mergedFridays,
+          },
+        };
+      });
+    }
+
+    return { importedCount: parsed.entries.length, restoredWorship };
   };
 
   return (
@@ -922,6 +985,7 @@ export function App() {
             onUpdateWidgetSettings={handleUpdateWidgetSettings}
             onExportBackup={handleExportBackup}
             onImportBackup={handleImportBackup}
+            getBackupJson={getBackupJson}
           />
         )}
       </main>

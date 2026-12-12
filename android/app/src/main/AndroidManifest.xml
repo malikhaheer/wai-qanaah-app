@@ -39,8 +39,8 @@
             android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.waiqanaah.journal.ACTION_NEXT_REFLECTION" />
-                <action android:name="com.waiqanaah.journal.ACTION_SCHEDULED_REFRESH" />
+                <action android:name="com.waiqanaah.app.ACTION_NEXT_REFLECTION" />
+                <action android:name="com.waiqanaah.app.ACTION_SCHEDULED_REFRESH" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"

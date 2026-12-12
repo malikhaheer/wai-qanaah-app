@@ -87,7 +87,7 @@ define(['./workbox-afac4cd2'], (function (workbox) { 'use strict';
     "revision": "aadab9ad87cda9e892fe320cc87333aa"
   }, {
     "url": "index.html",
-    "revision": "01cdf904f2369469d8d51ac4949b9604"
+    "revision": "272f56e6801678a5b9636a8167e549b1"
   }, {
     "url": "favicon.png",
     "revision": "64d77cbed453ff5fb6b413c7594ca160"
@@ -101,13 +101,25 @@ define(['./workbox-afac4cd2'], (function (workbox) { 'use strict';
     "url": "assets/workbox-window.prod.es5-Bd17z0YL.js",
     "revision": null
   }, {
-    "url": "assets/index-fxJZB6dN.css",
+    "url": "assets/index-D4fcFarh.js",
     "revision": null
   }, {
-    "url": "assets/index-2VPYEW9Z.js",
+    "url": "assets/index-BkjhcThp.css",
     "revision": null
   }, {
     "url": "assets/aistudio/image_1d9ae2a0-1_0e3e514e.jpg",
+    "revision": null
+  }, {
+    "url": "assets/aistudio/Screenshot_20261212_095552_Package_installer_eadaef58.jpg",
+    "revision": null
+  }, {
+    "url": "assets/aistudio/Screenshot_20261212_095549_Google_Play_Store_ad164f72.jpg",
+    "revision": null
+  }, {
+    "url": "assets/aistudio/Screenshot_20261212_095544_Google_Play_Store_8c9e80d9.jpg",
+    "revision": null
+  }, {
+    "url": "assets/aistudio/Screenshot_20261212_095536_Package_installer_042bb302.jpg",
     "revision": null
   }, {
     "url": "assets/aistudio/Screenshot_20261211_225137_Wa_i___fffb1198.jpg",

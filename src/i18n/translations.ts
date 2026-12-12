@@ -197,7 +197,15 @@ export interface UITranslations {
     restoredSingular: string;
     restoredPlural: string;
     restoredSuffix: string;
+    restoredWorshipSuffix: string;
     backupReadError: string;
+    backupSavedSuccess: string;
+    backupCancelled: string;
+    backupCopyButton: string;
+    backupCopySuccess: string;
+    backupPasteToggle: string;
+    backupPastePlaceholder: string;
+    backupRestoreTextBtn: string;
     installAppTitle: string;
     installAppDesc: string;
     installAppButton: string;
@@ -479,7 +487,15 @@ const EN_TRANSLATIONS: UITranslations = {
     restoredSingular: 'reflection',
     restoredPlural: 'reflections',
     restoredSuffix: 'from your backup.',
-    backupReadError: 'Could not read that backup file.',
+    restoredWorshipSuffix: '(including Zikr, Namaz & Surah Kahf progress)',
+    backupReadError: 'Could not read that backup. Make sure it is a valid Wa‘i & Qana‘ah backup file or text.',
+    backupSavedSuccess: 'Backup file saved to your device.',
+    backupCancelled: 'Backup was cancelled.',
+    backupCopyButton: 'Copy Backup Text',
+    backupCopySuccess: 'Backup copied — paste it in Notes or another device to keep safe.',
+    backupPasteToggle: 'Paste Backup Text',
+    backupPastePlaceholder: "Paste previously copied Wa'i & Qana'ah backup text here...",
+    backupRestoreTextBtn: 'Restore Text Backup',
     installAppTitle: "Install Wa'i & Qana'ah on Your Phone",
     installAppDesc: 'Use offline anytime with your crescent-lotus icon.',
     installAppButton: 'Install App',
@@ -826,7 +842,15 @@ const UR_TRANSLATIONS: UITranslations = {
     restoredSingular: 'تحریر',
     restoredPlural: 'تحریریں',
     restoredSuffix: 'واپس شامل کر دی گئیں۔',
-    backupReadError: 'یہ بیک اپ فائل پڑھی نہیں جا سکی۔',
+    restoredWorshipSuffix: '(مع ذکر، نماز اور سورۃ الکہف کا ریکارڈ)',
+    backupReadError: 'یہ بیک اپ پڑھا نہیں جا سکا۔ براہِ کرم درست بیک اپ فائل یا ٹیکسٹ منتخب کریں۔',
+    backupSavedSuccess: 'بیک اپ فائل آپ کے فون میں محفوظ ہو گئی ہے۔',
+    backupCancelled: 'بیک اپ منسوخ کر دیا گیا۔',
+    backupCopyButton: 'بیک اپ ٹیکسٹ کاپی کریں',
+    backupCopySuccess: 'بیک اپ کاپی ہو گیا — اسے محفوظ جگہ یا نئی ایپ میں پیسٹ کر سکتے ہیں۔',
+    backupPasteToggle: 'بیک اپ ٹیکسٹ پیسٹ کریں',
+    backupPastePlaceholder: 'پہلے سے کاپی کیا ہوا بیک اپ ٹیکسٹ یہاں پیسٹ کریں...',
+    backupRestoreTextBtn: 'ٹیکسٹ بیک اپ بحال کریں',
     installAppTitle: 'فون میں وَعْيٌ وَقَنَاعَةٌ انسٹال کریں',
     installAppDesc: 'انٹرنیٹ کے بغیر بھی ہر وقت آسانی سے استعمال کریں۔',
     installAppButton: 'ایپ انسٹال کریں',

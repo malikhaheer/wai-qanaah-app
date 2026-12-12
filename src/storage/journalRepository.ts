@@ -1,7 +1,7 @@
 import { CATEGORY_LIST } from '../config/categories';
-import { AppSettings, JournalBackupPayload, JournalEntry } from '../types/journal';
+import { AppSettings, JournalBackupPayload, JournalEntry, WorshipState } from '../types/journal';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 const ENTRIES_STORAGE_KEY = 'wai_qanaah_entries_v1';
 const SETTINGS_STORAGE_KEY = 'wai_qanaah_settings_v1';
 const CAT7_MIGRATION_KEY = 'wai_qanaah_cat7_migrated_v1';
@@ -35,7 +35,11 @@ export interface JournalRepository {
   saveEntries(entries: JournalEntry[]): void;
   loadSettings(): AppSettings;
   saveSettings(settings: AppSettings): void;
-  exportBackup(entries: JournalEntry[], settings: AppSettings): JournalBackupPayload;
+  exportBackup(
+    entries: JournalEntry[],
+    settings: AppSettings,
+    worship?: WorshipState
+  ): JournalBackupPayload;
   parseBackup(rawJson: string): JournalBackupPayload;
 }
 
@@ -144,18 +148,24 @@ class LocalStorageJournalRepository implements JournalRepository {
     }
   }
 
-  exportBackup(entries: JournalEntry[], settings: AppSettings): JournalBackupPayload {
+  exportBackup(
+    entries: JournalEntry[],
+    settings: AppSettings,
+    worship?: WorshipState
+  ): JournalBackupPayload {
     return {
       schemaVersion: SCHEMA_VERSION,
       appName: "Wa'i & Qana'ah",
       exportedAt: new Date().toISOString(),
       entries,
       settings,
+      ...(worship ? { worship } : {}),
     };
   }
 
   parseBackup(rawJson: string): JournalBackupPayload {
-    const parsed = JSON.parse(rawJson) as Partial<JournalBackupPayload>;
+    const trimmed = rawJson.trim();
+    const parsed = JSON.parse(trimmed) as Partial<JournalBackupPayload>;
     if (!parsed || !Array.isArray(parsed.entries)) {
       throw new Error('This file does not contain a valid Wa‘i & Qana‘ah backup.');
     }
@@ -169,6 +179,9 @@ class LocalStorageJournalRepository implements JournalRepository {
       exportedAt: parsed.exportedAt ?? new Date().toISOString(),
       entries: validEntries,
       settings: parsed.settings ?? DEFAULT_SETTINGS,
+      ...(parsed.worship && typeof parsed.worship === 'object'
+        ? { worship: parsed.worship }
+        : {}),
     };
   }
 }

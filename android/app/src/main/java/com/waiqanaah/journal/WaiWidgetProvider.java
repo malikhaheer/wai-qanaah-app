@@ -34,9 +34,9 @@ public class WaiWidgetProvider extends AppWidgetProvider {
     public static final String KEY_LAST_SLOT = "last_slot";
 
     public static final String ACTION_NEXT_REFLECTION =
-        "com.waiqanaah.journal.ACTION_NEXT_REFLECTION";
+        "com.waiqanaah.app.ACTION_NEXT_REFLECTION";
     public static final String ACTION_SCHEDULED_REFRESH =
-        "com.waiqanaah.journal.ACTION_SCHEDULED_REFRESH";
+        "com.waiqanaah.app.ACTION_SCHEDULED_REFRESH";
 
     private static final String[] WINDOW_LABELS_EN = {
         "Late Night",
