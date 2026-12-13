@@ -10,6 +10,7 @@ const CLEAR_STARTERS_MIGRATION_KEY = 'wai_qanaah_cleared_starters_v1';
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'light',
   language: 'en',
+  fontScale: 1,
   widget: {
     enabled: true,
     rotationHours: 3,
@@ -38,7 +39,8 @@ export interface JournalRepository {
   exportBackup(
     entries: JournalEntry[],
     settings: AppSettings,
-    worship?: WorshipState
+    worship?: WorshipState,
+    voiceNoteBlobs?: Record<string, { mimeType: string; base64: string }>
   ): JournalBackupPayload;
   parseBackup(rawJson: string): JournalBackupPayload;
 }
@@ -110,9 +112,16 @@ class LocalStorageJournalRepository implements JournalRepository {
         window.localStorage.setItem(CAT7_MIGRATION_KEY, '1');
       }
 
+      const rawScale = parsed.fontScale;
+      const fontScale =
+        typeof rawScale === 'number' && Number.isFinite(rawScale)
+          ? Math.max(0.9, Math.min(1.45, Math.round(rawScale * 100) / 100))
+          : 1;
+
       return {
         theme: parsed.theme === 'dark' ? 'dark' : 'light',
         language: parsed.language === 'ur' ? 'ur' : 'en',
+        fontScale,
         widget: {
           enabled:
             typeof parsed.widget?.enabled === 'boolean'
@@ -151,7 +160,8 @@ class LocalStorageJournalRepository implements JournalRepository {
   exportBackup(
     entries: JournalEntry[],
     settings: AppSettings,
-    worship?: WorshipState
+    worship?: WorshipState,
+    voiceNoteBlobs?: Record<string, { mimeType: string; base64: string }>
   ): JournalBackupPayload {
     return {
       schemaVersion: SCHEMA_VERSION,
@@ -160,6 +170,9 @@ class LocalStorageJournalRepository implements JournalRepository {
       entries,
       settings,
       ...(worship ? { worship } : {}),
+      ...(voiceNoteBlobs && Object.keys(voiceNoteBlobs).length > 0
+        ? { voiceNoteBlobs }
+        : {}),
     };
   }
 
@@ -181,6 +194,9 @@ class LocalStorageJournalRepository implements JournalRepository {
       settings: parsed.settings ?? DEFAULT_SETTINGS,
       ...(parsed.worship && typeof parsed.worship === 'object'
         ? { worship: parsed.worship }
+        : {}),
+      ...(parsed.voiceNoteBlobs && typeof parsed.voiceNoteBlobs === 'object'
+        ? { voiceNoteBlobs: parsed.voiceNoteBlobs }
         : {}),
     };
   }

@@ -7,10 +7,19 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.util.Base64;
 import androidx.activity.result.ActivityResult;
+import androidx.core.content.ContextCompat;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
@@ -24,6 +33,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 
 @CapacitorPlugin(
     name = "WaiWidgetBridge",
@@ -31,13 +41,23 @@ import java.nio.charset.StandardCharsets;
         @Permission(
             alias = WaiWidgetBridgePlugin.NOTIFICATIONS_ALIAS,
             strings = { Manifest.permission.POST_NOTIFICATIONS }
+        ),
+        @Permission(
+            alias = WaiWidgetBridgePlugin.MICROPHONE_ALIAS,
+            strings = { Manifest.permission.RECORD_AUDIO }
         )
     }
 )
 public class WaiWidgetBridgePlugin extends Plugin {
 
     static final String NOTIFICATIONS_ALIAS = "notifications";
+    static final String MICROPHONE_ALIAS = "microphone";
     private String pendingBackupContent;
+    private String pendingPdfBase64;
+    private SpeechRecognizer speechRecognizer;
+    private boolean speechListeningActive = false;
+    private String activeSpeechLanguage = "en-US";
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     @PluginMethod
     public void syncWidgetData(PluginCall call) {
@@ -153,6 +173,61 @@ public class WaiWidgetBridgePlugin extends Plugin {
             call.resolve(ret);
         } catch (Exception e) {
             call.reject("Could not save backup file: " + e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void exportPdfFile(PluginCall call) {
+        String fileName = call.getString("fileName", "wai-qanaah-journal.pdf");
+        String base64Data = call.getString("base64Data", "");
+        pendingPdfBase64 = base64Data != null ? base64Data : "";
+
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/pdf");
+        intent.putExtra(Intent.EXTRA_TITLE, fileName);
+
+        startActivityForResult(call, intent, "handleExportPdfResult");
+    }
+
+    @ActivityCallback
+    private void handleExportPdfResult(PluginCall call, ActivityResult result) {
+        if (call == null) {
+            pendingPdfBase64 = null;
+            return;
+        }
+
+        String rawBase64 = pendingPdfBase64 != null ? pendingPdfBase64 : "";
+        pendingPdfBase64 = null;
+
+        if (
+            result.getResultCode() != Activity.RESULT_OK ||
+            result.getData() == null ||
+            result.getData().getData() == null
+        ) {
+            JSObject ret = new JSObject();
+            ret.put("saved", false);
+            ret.put("cancelled", true);
+            call.resolve(ret);
+            return;
+        }
+
+        Uri uri = result.getData().getData();
+        try (OutputStream out = getContext().getContentResolver().openOutputStream(uri, "w")) {
+            if (out == null) {
+                call.reject("Unable to open destination PDF file for writing.");
+                return;
+            }
+            byte[] pdfBytes = Base64.decode(rawBase64, Base64.DEFAULT);
+            out.write(pdfBytes);
+            out.flush();
+
+            JSObject ret = new JSObject();
+            ret.put("saved", true);
+            ret.put("cancelled", false);
+            call.resolve(ret);
+        } catch (Exception e) {
+            call.reject("Could not save PDF file: " + e.getMessage());
         }
     }
 
@@ -303,6 +378,230 @@ public class WaiWidgetBridgePlugin extends Plugin {
         JSObject ret = new JSObject();
         ret.put("sent", sent);
         call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void ensureMicrophonePermission(PluginCall call) {
+        if (hasRecordAudioPermission()) {
+            JSObject ret = new JSObject();
+            ret.put("status", "granted");
+            call.resolve(ret);
+            return;
+        }
+        requestPermissionForAlias(MICROPHONE_ALIAS, call, "microphonePermsCallback");
+    }
+
+    @PermissionCallback
+    private void microphonePermsCallback(PluginCall call) {
+        if (call == null) {
+            return;
+        }
+        JSObject ret = new JSObject();
+        ret.put("status", hasRecordAudioPermission() ? "granted" : "denied");
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void isNativeSpeechAvailable(PluginCall call) {
+        boolean available = false;
+        try {
+            available = SpeechRecognizer.isRecognitionAvailable(getContext());
+        } catch (Exception ignored) {
+            available = false;
+        }
+        JSObject ret = new JSObject();
+        ret.put("available", available);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void startSpeechRecognition(PluginCall call) {
+        if (!hasRecordAudioPermission()) {
+            call.reject("Microphone permission is required for live voice writing.");
+            return;
+        }
+        if (!SpeechRecognizer.isRecognitionAvailable(getContext())) {
+            call.reject("Speech recognition service is unavailable on this device.");
+            return;
+        }
+
+        String requestedLang = call.getString("language", "en-US");
+        activeSpeechLanguage = requestedLang != null && !requestedLang.isEmpty()
+            ? requestedLang
+            : "en-US";
+        speechListeningActive = true;
+
+        mainHandler.post(() -> {
+            try {
+                beginNativeListeningSession();
+                JSObject ret = new JSObject();
+                ret.put("started", true);
+                call.resolve(ret);
+            } catch (Exception e) {
+                speechListeningActive = false;
+                call.reject("Could not start speech recognition: " + e.getMessage());
+            }
+        });
+    }
+
+    @PluginMethod
+    public void stopSpeechRecognition(PluginCall call) {
+        speechListeningActive = false;
+        mainHandler.post(() -> {
+            teardownSpeechRecognizer();
+            JSObject state = new JSObject();
+            state.put("listening", false);
+            notifyListeners("speechState", state);
+            JSObject ret = new JSObject();
+            ret.put("stopped", true);
+            call.resolve(ret);
+        });
+    }
+
+    private void beginNativeListeningSession() {
+        teardownSpeechRecognizer();
+        if (!speechListeningActive) {
+            return;
+        }
+
+        speechRecognizer = SpeechRecognizer.createSpeechRecognizer(getContext());
+        speechRecognizer.setRecognitionListener(new RecognitionListener() {
+            @Override
+            public void onReadyForSpeech(Bundle params) {
+                JSObject state = new JSObject();
+                state.put("listening", true);
+                notifyListeners("speechState", state);
+            }
+
+            @Override
+            public void onBeginningOfSpeech() {}
+
+            @Override
+            public void onRmsChanged(float rmsdB) {}
+
+            @Override
+            public void onBufferReceived(byte[] buffer) {}
+
+            @Override
+            public void onEndOfSpeech() {}
+
+            @Override
+            public void onError(int error) {
+                if (!speechListeningActive) {
+                    return;
+                }
+                if (
+                    error == SpeechRecognizer.ERROR_NO_MATCH ||
+                    error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT ||
+                    error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY
+                ) {
+                    mainHandler.postDelayed(() -> {
+                        if (speechListeningActive) {
+                            beginNativeListeningSession();
+                        }
+                    }, 220);
+                    return;
+                }
+
+                speechListeningActive = false;
+                teardownSpeechRecognizer();
+                JSObject err = new JSObject();
+                err.put("code", error);
+                err.put("message", mapSpeechErrorMessage(error));
+                notifyListeners("speechError", err);
+
+                JSObject state = new JSObject();
+                state.put("listening", false);
+                notifyListeners("speechState", state);
+            }
+
+            @Override
+            public void onResults(Bundle results) {
+                ArrayList<String> matches =
+                    results != null ? results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) : null;
+                if (matches != null && !matches.isEmpty()) {
+                    String text = matches.get(0);
+                    if (text != null && !text.trim().isEmpty()) {
+                        JSObject payload = new JSObject();
+                        payload.put("text", text.trim());
+                        notifyListeners("speechFinal", payload);
+                    }
+                }
+                if (speechListeningActive) {
+                    mainHandler.postDelayed(() -> {
+                        if (speechListeningActive) {
+                            beginNativeListeningSession();
+                        }
+                    }, 120);
+                }
+            }
+
+            @Override
+            public void onPartialResults(Bundle partialResults) {
+                ArrayList<String> matches =
+                    partialResults != null
+                        ? partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        : null;
+                if (matches != null && !matches.isEmpty()) {
+                    String text = matches.get(0);
+                    if (text != null) {
+                        JSObject payload = new JSObject();
+                        payload.put("text", text);
+                        notifyListeners("speechPartial", payload);
+                    }
+                }
+            }
+
+            @Override
+            public void onEvent(int eventType, Bundle params) {}
+        });
+
+        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, activeSpeechLanguage);
+        intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+        intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+        speechRecognizer.startListening(intent);
+    }
+
+    private void teardownSpeechRecognizer() {
+        if (speechRecognizer != null) {
+            try {
+                speechRecognizer.cancel();
+                speechRecognizer.destroy();
+            } catch (Exception ignored) {
+                // Ignore cleanup failure
+            }
+            speechRecognizer = null;
+        }
+    }
+
+    private String mapSpeechErrorMessage(int error) {
+        switch (error) {
+            case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS:
+                return "Microphone permission denied.";
+            case SpeechRecognizer.ERROR_NETWORK:
+            case SpeechRecognizer.ERROR_NETWORK_TIMEOUT:
+                return "Speech recognition needs an active connection or downloaded offline voice pack.";
+            case SpeechRecognizer.ERROR_AUDIO:
+                return "Could not capture audio from the microphone.";
+            default:
+                return "Speech recognition stopped (error " + error + ").";
+        }
+    }
+
+    private boolean hasRecordAudioPermission() {
+        return (
+            ContextCompat.checkSelfPermission(getContext(), Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        );
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        speechListeningActive = false;
+        mainHandler.post(this::teardownSpeechRecognizer);
+        super.handleOnDestroy();
     }
 
     private String resolveNotificationPermissionString() {

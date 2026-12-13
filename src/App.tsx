@@ -30,6 +30,11 @@ import { useAmbientSound } from './hooks/useAmbientSound';
 import { getTranslations } from './i18n/translations';
 import { journalRepository } from './storage/journalRepository';
 import {
+  deleteVoiceNoteBlobs,
+  exportVoiceNoteBlobs,
+  importVoiceNoteBlobs,
+} from './storage/voiceNoteStorage';
+import {
   countCompletedPrayers,
   getFridayKeyForDate,
   getLocalDateKey,
@@ -116,6 +121,7 @@ export function App() {
     }
     root.lang = settings.language;
     root.dir = settings.language === 'ur' ? 'rtl' : 'ltr';
+    root.style.setProperty('--wq-font-scale', String(settings.fontScale ?? 1));
     journalRepository.saveSettings(settings);
   }, [settings]);
 
@@ -391,6 +397,10 @@ export function App() {
   };
 
   const handleDeleteEntry = (id: string) => {
+    const target = entries.find((item) => item.id === id);
+    if (target?.voiceNotes?.length) {
+      void deleteVoiceNoteBlobs(target.voiceNotes.map((v) => v.id));
+    }
     setEntries((prev) => prev.filter((item) => item.id !== id));
     if (settings.widget.pinnedEntryId === id) {
       setSettings((prev) => ({
@@ -452,6 +462,10 @@ export function App() {
     setSettings((prev) => ({ ...prev, language }));
   };
 
+  const handleChangeFontScale = (fontScale: number) => {
+    setSettings((prev) => ({ ...prev, fontScale }));
+  };
+
   const handleClearStarters = () => {
     setEntries((prev) => prev.filter((e) => !e.isStarter));
   };
@@ -462,7 +476,14 @@ export function App() {
   }, [entries, settings, worship]);
 
   const handleExportBackup = async (): Promise<'saved' | 'cancelled'> => {
-    const jsonText = getBackupJson();
+    const voiceBlobs = await exportVoiceNoteBlobs(entries);
+    const payload = journalRepository.exportBackup(
+      entries,
+      settings,
+      worship,
+      voiceBlobs
+    );
+    const jsonText = JSON.stringify(payload, null, 2);
     const dateStamp = new Date().toISOString().slice(0, 10);
     const fileName = `wai-qanaah-backup-${dateStamp}.json`;
 
@@ -489,6 +510,9 @@ export function App() {
     rawJson: string
   ): { importedCount: number; restoredWorship: boolean } => {
     const parsed = journalRepository.parseBackup(rawJson);
+    if (parsed.voiceNoteBlobs) {
+      void importVoiceNoteBlobs(parsed.voiceNoteBlobs);
+    }
     setEntries((prev) => {
       const existingIds = new Set(prev.map((e) => e.id));
       const newOnes = parsed.entries.filter((e) => !existingIds.has(e.id));
@@ -1054,7 +1078,7 @@ export function App() {
                             <span aria-hidden="true">·</span>
                             <span>{formatEntryDate(entry.createdAt, settings.language)}</span>
                           </div>
-                          <p className="mt-1 truncate font-display text-xl font-semibold text-[#1C2420] dark:text-[#F2F0E9]">
+                          <p className="mt-1 truncate font-display wq-read-title font-semibold text-[#1C2420] dark:text-[#F2F0E9]">
                             {entry.title}
                           </p>
                         </div>
@@ -1118,6 +1142,7 @@ export function App() {
             }}
             onChangeTheme={handleChangeTheme}
             onChangeLanguage={handleChangeLanguage}
+            onChangeFontScale={handleChangeFontScale}
             onUpdateWidgetSettings={handleUpdateWidgetSettings}
             onExportBackup={handleExportBackup}
             onImportBackup={handleImportBackup}

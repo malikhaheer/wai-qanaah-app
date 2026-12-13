@@ -7,6 +7,14 @@ export type EntryCategory =
   | 'heart_to_allah'
   | 'past_experience';
 
+export interface VoiceNoteMeta {
+  id: string;
+  mimeType: string;
+  durationSec: number;
+  createdAt: string; // ISO timestamp
+  label?: string;
+}
+
 export interface JournalEntry {
   id: string;
   category: EntryCategory;
@@ -26,6 +34,7 @@ export interface JournalEntry {
   duaText?: string; // Heart to Allah: Du'a whispered / shared with Allah Ta'ala
   pureIntentionNote?: string; // Good Deed: Done purely for Allah (ikhlas reminder)
   memoryContext?: string; // Past Experience: When or where this happened
+  voiceNotes?: VoiceNoteMeta[]; // Recorded voice reflections across all categories
 }
 
 export interface WidgetSettings {
@@ -57,6 +66,7 @@ export interface AmbientSettings {
 export interface AppSettings {
   theme: ThemeMode;
   language: AppLanguage;
+  fontScale: number; // 0.9 to 1.45 reading & writing scale multiplier (default 1)
   widget: WidgetSettings;
   ambient: AmbientSettings;
 }
@@ -68,6 +78,7 @@ export interface JournalBackupPayload {
   entries: JournalEntry[];
   settings: AppSettings;
   worship?: WorshipState;
+  voiceNoteBlobs?: Record<string, { mimeType: string; base64: string }>;
 }
 
 export type PrayerId = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';

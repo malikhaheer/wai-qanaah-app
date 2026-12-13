@@ -99,6 +99,22 @@ export interface UITranslations {
     searchPlaceholder: string;
     all: string;
     favorites: string;
+    widgetOnly: string;
+    dateAll: string;
+    dateToday: string;
+    dateWeek: string;
+    dateMonth: string;
+    sortNewest: string;
+    sortOldest: string;
+    clearFilters: string;
+    showingLabel: string;
+    ofLabel: string;
+    exportPdf: string;
+    exportingPdf: string;
+    pdfSavedSuccess: string;
+    pdfCancelled: string;
+    pdfEmptyError: string;
+    pdfExportError: string;
     sampleBanner: string;
     emptyTitle: string;
     emptyDesc: string;
@@ -211,6 +227,42 @@ export interface UITranslations {
     installAppButton: string;
     installedLabel: string;
     iosInstallHint: string;
+    fontSizeHeading: string;
+    fontSizeDesc: string;
+    fontSizeLabel: string;
+    fontSizeReset: string;
+    fontSizeCompact: string;
+    fontSizeStandard: string;
+    fontSizeLarge: string;
+    fontSizeExtraLarge: string;
+    fontSizePreviewLabel: string;
+    fontSizeWriteSample: string;
+  };
+  voice: {
+    voiceNotesHeading: string;
+    voiceNoteLabel: string;
+    playNote: string;
+    pauseNote: string;
+    deleteNote: string;
+    audioUnavailable: string;
+    recorderHeading: string;
+    recorderDesc: string;
+    recordVoiceNote: string;
+    stopAndSaveNote: string;
+    startLiveWriting: string;
+    stopLiveWriting: string;
+    writingIntoPrefix: string;
+    liveWritingHint: string;
+    speechLangLabel: string;
+    listeningSpeakNow: string;
+    speakShort: string;
+    stopShort: string;
+    micPermissionDenied: string;
+    recordingUnsupported: string;
+    dictationUnsupported: string;
+    dictationNetworkError: string;
+    dictationGenericError: string;
+    dictationBrowserNote: string;
   };
   worship: {
     heading: string;
@@ -234,11 +286,18 @@ export interface UITranslations {
     zikrNextPhrase: string;
     zikrCompletedNotice: string;
     zikrAddCustom: string;
+    zikrEditCustom: string;
+    zikrFormTitleAdd: string;
+    zikrFormTitleEdit: string;
     zikrArabicPlaceholder: string;
     zikrTranslitPlaceholder: string;
     zikrMeaningPlaceholder: string;
     zikrTargetPlaceholder: string;
+    zikrStartingCountPlaceholder: string;
+    zikrQuickTargetLabel: string;
     zikrSaveCustom: string;
+    zikrUpdateCustom: string;
+    zikrCustomLabel: string;
     zikrReminderHeading: string;
     zikrReminderDesc: string;
     zikrReminderEvery: string;
@@ -392,6 +451,22 @@ const EN_TRANSLATIONS: UITranslations = {
     searchPlaceholder: "Search notes, ayat, or du'a...",
     all: 'All',
     favorites: 'Favorites',
+    widgetOnly: 'In Widget',
+    dateAll: 'All Time',
+    dateToday: 'Today',
+    dateWeek: 'Last 7 Days',
+    dateMonth: 'Last 30 Days',
+    sortNewest: 'Newest First',
+    sortOldest: 'Oldest First',
+    clearFilters: 'Clear filters',
+    showingLabel: 'Showing',
+    ofLabel: 'of',
+    exportPdf: 'Export PDF',
+    exportingPdf: 'Creating PDF...',
+    pdfSavedSuccess: 'Journal PDF exported.',
+    pdfCancelled: 'PDF export cancelled.',
+    pdfEmptyError: 'There are no reflections matching this view to export.',
+    pdfExportError: 'Could not generate the PDF file.',
     sampleBanner:
       'Sample reflections are included so your 3-hour widget works right away. Edit any of them or clear them anytime.',
     emptyTitle: 'No reflections match this view yet',
@@ -516,6 +591,43 @@ const EN_TRANSLATIONS: UITranslations = {
     installAppButton: 'Install App',
     installedLabel: 'Installed on this device',
     iosInstallHint: 'In Safari, tap Share and choose Add to Home Screen.',
+    fontSizeHeading: 'Reading & Writing Text Size',
+    fontSizeDesc:
+      'Adjust the slider to make journal reflections, du‘a, and writing boxes larger and easier to read.',
+    fontSizeLabel: 'Text size scale',
+    fontSizeReset: 'Reset 100%',
+    fontSizeCompact: 'Compact',
+    fontSizeStandard: 'Standard',
+    fontSizeLarge: 'Large',
+    fontSizeExtraLarge: 'Extra Large',
+    fontSizePreviewLabel: 'Live Reading & Writing Preview',
+    fontSizeWriteSample: 'Sample writing field — type or speak your reflection here...',
+  },
+  voice: {
+    voiceNotesHeading: 'Voice Reflections',
+    voiceNoteLabel: 'Voice Note',
+    playNote: 'Play voice note',
+    pauseNote: 'Pause voice note',
+    deleteNote: 'Delete voice note',
+    audioUnavailable: 'Audio file unavailable on this device.',
+    recorderHeading: 'Record a Voice Note',
+    recorderDesc: 'Save a spoken reflection in any category — playable right from your journal and widget.',
+    recordVoiceNote: 'Record Voice Note',
+    stopAndSaveNote: 'Save Voice Note',
+    startLiveWriting: 'Live Voice Writing',
+    stopLiveWriting: 'Stop Listening',
+    writingIntoPrefix: 'Writing into:',
+    liveWritingHint: 'Turn on and speak — the app hears you and writes into your selected box.',
+    speechLangLabel: 'Speech language',
+    listeningSpeakNow: 'Listening… speak naturally and your words will appear here.',
+    speakShort: 'Speak',
+    stopShort: 'Stop',
+    micPermissionDenied: 'Microphone permission is needed to record voice notes or write by voice.',
+    recordingUnsupported: 'Audio recording is not supported on this browser.',
+    dictationUnsupported: 'Live voice-to-text requires Chrome, Edge, or Android Speech Services.',
+    dictationNetworkError: 'Speech recognition needs a network connection or offline speech pack.',
+    dictationGenericError: 'Could not continue listening. Please tap Live Voice Writing again.',
+    dictationBrowserNote: 'Tip: Live voice-to-text works in Chrome, Edge, and Android phones with Speech Services.',
   },
   offlineBanner: 'Offline mode — your journal stays saved locally on this device.',
   windows: {
@@ -608,11 +720,18 @@ const EN_TRANSLATIONS: UITranslations = {
     zikrNextPhrase: 'Next Dhikr',
     zikrCompletedNotice: 'MashaAllah — target completed! Continue or switch dhikr.',
     zikrAddCustom: 'Add Custom Zikr',
+    zikrEditCustom: 'Edit custom zikr',
+    zikrFormTitleAdd: 'Create Custom Zikr',
+    zikrFormTitleEdit: 'Edit Custom Zikr',
     zikrArabicPlaceholder: 'Arabic phrase (optional)',
     zikrTranslitPlaceholder: 'Name / transliteration (required)',
     zikrMeaningPlaceholder: 'Meaning / translation (optional)',
     zikrTargetPlaceholder: 'Target count (e.g. 33 or 100)',
-    zikrSaveCustom: 'Add to List',
+    zikrStartingCountPlaceholder: 'Already recited today (optional)',
+    zikrQuickTargetLabel: 'Target presets',
+    zikrSaveCustom: 'Add to Zikr List',
+    zikrUpdateCustom: 'Save Changes',
+    zikrCustomLabel: 'Custom',
     zikrReminderHeading: 'Zikr Reminder',
     zikrReminderDesc: 'Gentle reminder to pause for a few moments of remembrance during your day.',
     zikrReminderEvery: 'Remind every',
@@ -769,6 +888,22 @@ const UR_TRANSLATIONS: UITranslations = {
     searchPlaceholder: 'تحریریں، آیات یا دعائیں تلاش کریں...',
     all: 'تمام',
     favorites: 'پسندیدہ',
+    widgetOnly: 'وِجٹ میں شامل',
+    dateAll: 'تمام اوقات',
+    dateToday: 'آج',
+    dateWeek: 'گزشتہ ۷ دن',
+    dateMonth: 'گزشتہ ۳۰ دن',
+    sortNewest: 'نئی تحریریں پہلے',
+    sortOldest: 'پرانی تحریریں پہلے',
+    clearFilters: 'فلٹر صاف کریں',
+    showingLabel: 'نمائش:',
+    ofLabel: 'از',
+    exportPdf: 'پی ڈی ایف بنائیں',
+    exportingPdf: 'پی ڈی ایف بن رہی ہے...',
+    pdfSavedSuccess: 'ڈائری کی پی ڈی ایف محفوظ ہو گئی۔',
+    pdfCancelled: 'پی ڈی ایف محفوظ کرنا منسوخ ہوا۔',
+    pdfEmptyError: 'برآمد کرنے کے لیے اس فہرست میں کوئی تحریر موجود نہیں۔',
+    pdfExportError: 'پی ڈی ایف فائل تیار نہیں ہو سکی۔',
     sampleBanner:
       'آپ کی آسانی کے لیے چند نمونے شامل کیے گئے ہیں تاکہ تین گھنٹے والا وِجٹ فوراً کام کرے۔ آپ انہیں تبدیل یا حذف کر سکتے ہیں۔',
     emptyTitle: 'اس حصے میں ابھی کوئی تحریر نہیں',
@@ -890,6 +1025,43 @@ const UR_TRANSLATIONS: UITranslations = {
     installAppButton: 'ایپ انسٹال کریں',
     installedLabel: 'آپ کے فون میں انسٹال ہے',
     iosInstallHint: 'سفاری میں Share بٹن دبا کر Add to Home Screen منتخب کریں۔',
+    fontSizeHeading: 'مطالعے اور تحریر کا فونٹ سائز',
+    fontSizeDesc:
+      'تحریریں، دعائیں اور لکھنے والے خانوں کا حجم سلائیڈر سے بڑا یا چھوٹا کریں تاکہ پڑھنا اور لکھنا آسان ہو۔',
+    fontSizeLabel: 'تحریر کا حجم',
+    fontSizeReset: 'معیاری ۱۰۰٪',
+    fontSizeCompact: 'مختصر',
+    fontSizeStandard: 'معیاری',
+    fontSizeLarge: 'بڑا',
+    fontSizeExtraLarge: 'بہت بڑا',
+    fontSizePreviewLabel: 'تحریر و مطالعہ کا براہِ راست نمونہ',
+    fontSizeWriteSample: 'لکھنے کا نمونہ — یہاں اپنی بات ٹائپ کریں یا بول کر لکھیں...',
+  },
+  voice: {
+    voiceNotesHeading: 'آواز میں محفوظ تحریریں',
+    voiceNoteLabel: 'وائس نوٹ',
+    playNote: 'آواز چلائیں',
+    pauseNote: 'آواز روکیں',
+    deleteNote: 'وائس نوٹ حذف کریں',
+    audioUnavailable: 'یہ آڈیو فائل اس ڈیوائس پر دستیاب نہیں۔',
+    recorderHeading: 'آواز میں نوٹ ریکارڈ کریں',
+    recorderDesc: 'ہر گوشے کے لیے اپنی آواز میں یادداشت محفوظ کریں — ڈائری اور وِجٹ میں سنیں۔',
+    recordVoiceNote: 'وائس نوٹ ریکارڈ کریں',
+    stopAndSaveNote: 'آڈیو محفوظ کریں',
+    startLiveWriting: 'بول کر براہِ راست لکھیں',
+    stopLiveWriting: 'سننا بند کریں',
+    writingIntoPrefix: 'تحریر ہو رہی ہے:',
+    liveWritingHint: 'اسے آن کر کے بولیں — ایپ آپ کی آواز سن کر منتخب خانے میں لکھتی جائے گی۔',
+    speechLangLabel: 'بولنے کی زبان',
+    listeningSpeakNow: 'ایپ سن رہی ہے… آرام سے بولیں، الفاظ یہاں لکھے جائیں گے۔',
+    speakShort: 'بولیں',
+    stopShort: 'روکیں',
+    micPermissionDenied: 'آواز ریکارڈ کرنے یا بول کر لکھنے کے لیے مائیکروفون کی اجازت ضروری ہے۔',
+    recordingUnsupported: 'اس براؤزر میں آڈیو ریکارڈنگ دستیاب نہیں۔',
+    dictationUnsupported: 'بول کر لکھنے کی سہولت کروم، ایج یا اینڈرائیڈ اسپیچ سروسز پر دستیاب ہے۔',
+    dictationNetworkError: 'آواز سے تحریر کے لیے انٹرنیٹ یا آف لائن لینگویج پیک درکار ہے۔',
+    dictationGenericError: 'آواز سننے میں رکاوٹ آئی۔ براہِ کرم دوبارہ شروع کریں۔',
+    dictationBrowserNote: 'مشورہ: بول کر لکھنے کی سہولت کروم اور اینڈرائیڈ فون کی اسپیچ سروس کے ساتھ کام کرتی ہے۔',
   },
   offlineBanner: 'آف لائن موڈ — آپ کی تمام تحریریں آپ کے فون پر محفوظ ہیں۔',
   windows: {
@@ -982,11 +1154,18 @@ const UR_TRANSLATIONS: UITranslations = {
     zikrNextPhrase: 'اگلا ذکر',
     zikrCompletedNotice: 'ماشاءاللہ — ہدف مکمل ہو گیا! جاری رکھیں یا اگلا ذکر منتخب کریں۔',
     zikrAddCustom: 'اپنا ذکر شامل کریں',
+    zikrEditCustom: 'ذکر میں ترمیم کریں',
+    zikrFormTitleAdd: 'نیا ذاتی ذکر شامل کریں',
+    zikrFormTitleEdit: 'ذاتی ذکر میں ترمیم',
     zikrArabicPlaceholder: 'عربی الفاظ (اختیاری)',
     zikrTranslitPlaceholder: 'ذکر کا نام یا الفاظ (ضروری)',
     zikrMeaningPlaceholder: 'مفہوم یا ترجمہ (اختیاری)',
     zikrTargetPlaceholder: 'تعداد کا ہدف (مثلاً ۳۳ یا ۱۰۰)',
+    zikrStartingCountPlaceholder: 'آج پہلے سے پڑھی ہوئی تعداد (اختیاری)',
+    zikrQuickTargetLabel: 'ہدف منتخب کریں',
     zikrSaveCustom: 'فہرست میں شامل کریں',
+    zikrUpdateCustom: 'تبدیلیاں محفوظ کریں',
+    zikrCustomLabel: 'ذاتی',
     zikrReminderHeading: 'ذکر کی یاددہانی',
     zikrReminderDesc: 'دن کے دوران اللہ کے ذکر کے لیے پُرسکون وقفے کی یاددہانی۔',
     zikrReminderEvery: 'یاددہانی کا وقفہ:',

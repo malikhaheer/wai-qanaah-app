@@ -5,11 +5,14 @@ import {
   Copy,
   Download,
   FileAudio,
+  FileDown,
   Languages,
   Moon,
   Power,
+  RotateCcw,
   Smartphone,
   Sun,
+  Type,
   Upload,
   Volume2,
   VolumeX,
@@ -30,6 +33,7 @@ import {
   isNativeAndroidApp,
   requestPinAndroidHomeWidget,
 } from '../utils/nativeWidgetBridge';
+import { exportJournalToPdf } from '../utils/journalPdfExporter';
 
 interface SettingsViewProps {
   entries: JournalEntry[];
@@ -46,6 +50,7 @@ interface SettingsViewProps {
   };
   onChangeTheme: (theme: ThemeMode) => void;
   onChangeLanguage: (language: AppLanguage) => void;
+  onChangeFontScale: (fontScale: number) => void;
   onUpdateWidgetSettings: (widget: WidgetSettings) => void;
   onExportBackup: () => Promise<'saved' | 'cancelled'>;
   onImportBackup: (jsonText: string) => {
@@ -61,6 +66,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   ambient,
   onChangeTheme,
   onChangeLanguage,
+  onChangeFontScale,
   onUpdateWidgetSettings,
   onExportBackup,
   onImportBackup,
@@ -70,6 +76,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [widgetNotice, setWidgetNotice] = useState('');
   const [audioError, setAudioError] = useState('');
   const [exporting, setExporting] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
   const [showPasteBox, setShowPasteBox] = useState(false);
   const [pastedBackupText, setPastedBackupText] = useState('');
   const [backupMessage, setBackupMessage] = useState<{
@@ -160,6 +167,36 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       });
     } finally {
       setExporting(false);
+    }
+  };
+
+  const handleExportPdfClick = async () => {
+    setBackupMessage(null);
+    if (entries.length === 0) {
+      setBackupMessage({
+        type: 'error',
+        text: t.journal.pdfEmptyError,
+      });
+      return;
+    }
+
+    setExportingPdf(true);
+    try {
+      const status = await exportJournalToPdf(entries, settings.language);
+      setBackupMessage({
+        type: status === 'saved' ? 'success' : 'error',
+        text:
+          status === 'saved'
+            ? t.journal.pdfSavedSuccess
+            : t.journal.pdfCancelled,
+      });
+    } catch (err) {
+      setBackupMessage({
+        type: 'error',
+        text: err instanceof Error ? err.message : t.journal.pdfExportError,
+      });
+    } finally {
+      setExportingPdf(false);
     }
   };
 
@@ -307,6 +344,113 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         </section>
       </div>
+
+      {/* Reading & Writing Text Size Slider */}
+      <section className="rounded-3xl border border-[#1C2420]/10 bg-[#FCFBF8] p-6 sm:p-8 dark:border-white/10 dark:bg-[#171D1A]">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="max-w-2xl">
+            <div className="flex items-center gap-2.5">
+              <Type className="h-5 w-5 text-[#1F6A52] dark:text-[#7FD1B2]" aria-hidden="true" />
+              <h2 className="font-display text-2xl font-semibold text-[#1C2420] dark:text-[#F2F0E9]">
+                {t.settings.fontSizeHeading}
+              </h2>
+            </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#5E6A63] dark:text-[#9CA7A1]">
+              {t.settings.fontSizeDesc}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <span
+              dir="ltr"
+              className="rounded-xl bg-[#1F6A52]/10 px-3 py-1.5 text-xs font-semibold tabular-nums text-[#1F6A52] dark:bg-[#7FD1B2]/15 dark:text-[#7FD1B2]"
+            >
+              {Math.round(settings.fontScale * 100)}%
+            </span>
+            {Math.abs(settings.fontScale - 1) > 0.01 && (
+              <button
+                type="button"
+                onClick={() => onChangeFontScale(1)}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#1C2420]/12 px-3 py-1.5 text-xs font-medium text-[#4F5A54] transition-colors hover:bg-[#1C2420]/5 dark:border-white/12 dark:text-[#AAB5AE] dark:hover:bg-white/5"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t.settings.fontSizeReset}</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-5 grid gap-5 lg:grid-cols-12 lg:items-center">
+          <div className="space-y-3 lg:col-span-6">
+            <div className="flex items-center justify-between gap-3 text-xs text-[#5E6A63] dark:text-[#9CA7A1]">
+              <label htmlFor="settings-font-scale-slider">{t.settings.fontSizeLabel}</label>
+              <span className="font-medium text-[#1C2420] dark:text-[#F2F0E9]">
+                {settings.fontScale <= 0.95
+                  ? t.settings.fontSizeCompact
+                  : settings.fontScale <= 1.08
+                    ? t.settings.fontSizeStandard
+                    : settings.fontScale <= 1.25
+                      ? t.settings.fontSizeLarge
+                      : t.settings.fontSizeExtraLarge}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-semibold text-[#5E6A63] dark:text-[#9CA7A1]" aria-hidden="true">
+                {isUrdu ? 'ا' : 'A'}
+              </span>
+              <input
+                id="settings-font-scale-slider"
+                type="range"
+                min={0.9}
+                max={1.45}
+                step={0.05}
+                value={settings.fontScale}
+                onChange={(e) => onChangeFontScale(parseFloat(e.target.value))}
+                className="h-2 w-full cursor-pointer accent-[#1F6A52] dark:accent-[#7FD1B2]"
+              />
+              <span className="text-lg font-semibold text-[#1C2420] dark:text-[#F2F0E9]" aria-hidden="true">
+                {isUrdu ? 'ا' : 'A'}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap gap-2 pt-1">
+              {[0.95, 1, 1.15, 1.3, 1.45].map((preset) => {
+                const active = Math.abs(settings.fontScale - preset) < 0.02;
+                return (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => onChangeFontScale(preset)}
+                    className={`min-h-[36px] rounded-xl border px-3 py-1 text-xs font-medium tabular-nums transition-colors ${
+                      active
+                        ? 'border-[#1F6A52] bg-[#1F6A52]/12 text-[#1F6A52] dark:border-[#7FD1B2] dark:bg-[#7FD1B2]/15 dark:text-[#7FD1B2]'
+                        : 'border-[#1C2420]/10 text-[#5E6A63] hover:bg-[#1C2420]/5 dark:border-white/10 dark:text-[#9CA7A1] dark:hover:bg-white/5'
+                    }`}
+                  >
+                    {Math.round(preset * 100)}%
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-[#1C2420]/10 bg-white/80 p-4 lg:col-span-6 dark:border-white/10 dark:bg-[#111614]/80">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#5E6A63] dark:text-[#9CA7A1]">
+              {t.settings.fontSizePreviewLabel}
+            </p>
+            <p className="mt-2 font-display wq-read-title font-semibold leading-snug text-[#1C2420] dark:text-[#F2F0E9]">
+              {t.settings.widgetPreviewSampleTitle}
+            </p>
+            <p className="mt-1.5 wq-read-body leading-relaxed text-[#35403A] dark:text-[#CBD3CE]">
+              {t.settings.widgetPreviewSampleBody}
+            </p>
+            <div className="mt-3 rounded-xl border border-[#1C2420]/12 bg-[#FCFBF8] px-3 py-2 wq-write-field text-[#4F5A54] dark:border-white/12 dark:bg-[#171D1A] dark:text-[#AAB5AE]">
+              {t.settings.fontSizeWriteSample}
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* Home Screen & App Widget Controls */}
       <section className="rounded-3xl border border-[#1C2420]/10 bg-[#FCFBF8] p-6 sm:p-8 dark:border-white/10 dark:bg-[#171D1A]">
@@ -571,6 +715,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             >
               <Download className="h-4 w-4" aria-hidden="true" />
               <span>{t.actions.exportBackup}</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={exportingPdf || entries.length === 0}
+              onClick={() => void handleExportPdfClick()}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#1F6A52]/30 bg-[#1F6A52]/[0.08] px-4 py-2 text-sm font-medium text-[#1F6A52] transition-colors hover:bg-[#1F6A52]/15 disabled:opacity-50 dark:border-[#7FD1B2]/30 dark:bg-[#7FD1B2]/[0.1] dark:text-[#7FD1B2]"
+            >
+              <FileDown className="h-4 w-4" aria-hidden="true" />
+              <span>
+                {exportingPdf ? t.journal.exportingPdf : t.journal.exportPdf}
+              </span>
             </button>
 
             <button

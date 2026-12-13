@@ -7,6 +7,7 @@
     --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --font-arabic: 'Amiri', 'Traditional Arabic', serif;
     --font-urdu: 'Jameel Noori Nastaleeq', 'JameelNooriNastaleeq', 'Noto Nastaliq Urdu', 'Urdu Typesetting', serif;
+    --wq-font-scale: 1;
   }
 
   html {
@@ -55,6 +56,32 @@
 
   .pb-safe {
     padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+}
+
+@layer utilities {
+  .wq-read-hero-title {
+    font-size: clamp(1.65rem, calc(2.1rem * var(--wq-font-scale, 1)), 3.1rem);
+  }
+
+  .wq-read-title {
+    font-size: calc(1.32rem * var(--wq-font-scale, 1));
+  }
+
+  .wq-read-body {
+    font-size: calc(1rem * var(--wq-font-scale, 1));
+  }
+
+  .wq-read-sub {
+    font-size: calc(0.9rem * var(--wq-font-scale, 1));
+  }
+
+  .wq-read-dua {
+    font-size: calc(1.18rem * var(--wq-font-scale, 1));
+  }
+
+  .wq-write-field {
+    font-size: calc(0.9375rem * var(--wq-font-scale, 1));
   }
 }
 

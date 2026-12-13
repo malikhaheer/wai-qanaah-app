@@ -8,11 +8,13 @@ import {
   ChevronLeft,
   ChevronRight,
   MoonStar,
+  Pencil,
   Plus,
   RotateCcw,
   Sparkles,
   Trash2,
   Undo2,
+  X,
 } from 'lucide-react';
 import { getTranslations } from '../i18n/translations';
 import {
@@ -88,10 +90,12 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
     getLocalDateKey()
   );
   const [showCustomForm, setShowCustomForm] = useState(false);
+  const [editingCustomId, setEditingCustomId] = useState<string | null>(null);
   const [customArabic, setCustomArabic] = useState('');
   const [customTranslit, setCustomTranslit] = useState('');
   const [customMeaning, setCustomMeaning] = useState('');
   const [customTarget, setCustomTarget] = useState('33');
+  const [customStartCount, setCustomStartCount] = useState('');
   const [manualCountInput, setManualCountInput] = useState('');
   const [manualAddedNote, setManualAddedNote] = useState<string | null>(null);
   const [undoStacks, setUndoStacks] = useState<Record<string, number[]>>({});
@@ -229,32 +233,94 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
     onUpdateWorship((prev) => ({ ...prev, activeZikrId: nextItem.id }));
   };
 
+  const openCreateCustomForm = () => {
+    setEditingCustomId(null);
+    setCustomArabic('');
+    setCustomTranslit('');
+    setCustomMeaning('');
+    setCustomTarget('33');
+    setCustomStartCount('');
+    setShowCustomForm(true);
+  };
+
+  const openEditCustomForm = (item: ZikrItem) => {
+    setEditingCustomId(item.id);
+    setCustomArabic(item.arabic === item.transliteration ? '' : item.arabic);
+    setCustomTranslit(item.transliteration);
+    setCustomMeaning(
+      item.meaningEn === 'Personal Dhikr' && item.meaningUr === 'ذاتی ذکر'
+        ? ''
+        : isUrdu
+          ? item.meaningUr
+          : item.meaningEn
+    );
+    setCustomTarget(String(item.target));
+    setCustomStartCount('');
+    setShowCustomForm(true);
+  };
+
+  const closeCustomForm = () => {
+    setShowCustomForm(false);
+    setEditingCustomId(null);
+  };
+
   const handleAddCustomZikr = (e: React.FormEvent) => {
     e.preventDefault();
     const translit = customTranslit.trim();
     if (!translit) return;
-    const parsedTarget = Math.max(1, Math.min(10000, parseInt(customTarget, 10) || 33));
-    const newItem: ZikrItem = {
-      id: `zikr-custom-${Date.now()}`,
-      arabic: customArabic.trim() || translit,
-      transliteration: translit,
-      meaningEn: customMeaning.trim() || 'Personal Dhikr',
-      meaningUr: customMeaning.trim() || 'ذاتی ذکر',
-      target: parsedTarget,
-      count: 0,
-      isCustom: true,
-    };
+    const parsedTarget = Math.max(1, Math.min(100000, parseInt(customTarget, 10) || 33));
 
-    onUpdateWorship((prev) => ({
-      ...prev,
-      zikrItems: [...prev.zikrItems, newItem],
-      activeZikrId: newItem.id,
-    }));
+    if (editingCustomId) {
+      onUpdateWorship((prev) => ({
+        ...prev,
+        zikrItems: prev.zikrItems.map((item) =>
+          item.id === editingCustomId
+            ? {
+                ...item,
+                arabic: customArabic.trim() || translit,
+                transliteration: translit,
+                meaningEn: customMeaning.trim() || 'Personal Dhikr',
+                meaningUr: customMeaning.trim() || 'ذاتی ذکر',
+                target: parsedTarget,
+              }
+            : item
+        ),
+      }));
+    } else {
+      const startDelta = Math.max(
+        0,
+        Math.min(50000, parseInt(customStartCount, 10) || 0)
+      );
+      const newItem: ZikrItem = {
+        id: `zikr-custom-${Date.now()}`,
+        arabic: customArabic.trim() || translit,
+        transliteration: translit,
+        meaningEn: customMeaning.trim() || 'Personal Dhikr',
+        meaningUr: customMeaning.trim() || 'ذاتی ذکر',
+        target: parsedTarget,
+        count: startDelta,
+        isCustom: true,
+      };
+
+      onUpdateWorship((prev) => {
+        const sameDay = prev.todayZikrDate === todayKey;
+        return {
+          ...prev,
+          todayZikrDate: todayKey,
+          todayZikrTotal: (sameDay ? prev.todayZikrTotal : 0) + startDelta,
+          lifetimeZikrTotal: prev.lifetimeZikrTotal + startDelta,
+          zikrItems: [...prev.zikrItems, newItem],
+          activeZikrId: newItem.id,
+        };
+      });
+    }
 
     setCustomArabic('');
     setCustomTranslit('');
     setCustomMeaning('');
     setCustomTarget('33');
+    setCustomStartCount('');
+    setEditingCustomId(null);
     setShowCustomForm(false);
   };
 
@@ -483,24 +549,152 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
 
       {/* SECTION 1: ZIKR COUNTER & REMINDER */}
       {section === 'zikr' && activeZikr && (
-        <div className="grid gap-6 lg:grid-cols-12">
-          {/* Interactive Counter Card */}
-          <section className="relative overflow-hidden rounded-3xl border border-[#1F6A52]/20 bg-[#FCFBF8] p-6 sm:p-8 lg:col-span-7 dark:border-[#7FD1B2]/20 dark:bg-[#171D1A]">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#1F6A52]/12 via-[#1E6E68]/5 to-transparent dark:from-[#7FD1B2]/12 dark:to-transparent"
-            />
-
-            <div className="relative flex flex-col items-center text-center">
-              <div className="flex w-full items-center justify-between text-xs text-[#5E6A63] dark:text-[#9CA7A1]">
-                <span className="font-semibold text-[#1F6A52] dark:text-[#7FD1B2]">
-                  {t.worship.zikrHeading}
-                </span>
-                <span className="tabular-nums">
-                  {t.worship.zikrTodayTotal}: {worship.todayZikrTotal} ·{' '}
-                  {t.worship.zikrLifetimeTotal}: {worship.lifetimeZikrTotal}
-                </span>
+        <div className="space-y-6">
+          {/* Create / Edit Custom Zikr Drawer Card (visible immediately when opened) */}
+          {showCustomForm && (
+            <section className="rounded-3xl border border-[#1F6A52]/25 bg-[#FCFBF8] p-5 sm:p-6 dark:border-[#7FD1B2]/25 dark:bg-[#171D1A]">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#1C2420] dark:text-[#F2F0E9]">
+                  {editingCustomId
+                    ? t.worship.zikrFormTitleEdit
+                    : t.worship.zikrFormTitleAdd}
+                </h2>
+                <button
+                  type="button"
+                  onClick={closeCustomForm}
+                  aria-label={t.actions.close}
+                  className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl text-[#5E6A63] hover:bg-[#1C2420]/5 dark:text-[#9CA7A1] dark:hover:bg-white/5"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
               </div>
+
+              <form onSubmit={handleAddCustomZikr} className="mt-4 space-y-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    value={customTranslit}
+                    onChange={(e) => setCustomTranslit(e.target.value)}
+                    placeholder={t.worship.zikrTranslitPlaceholder}
+                    required
+                    className="min-h-[44px] w-full rounded-xl border border-[#1C2420]/15 bg-white px-3.5 py-2 text-sm text-[#1C2420] dark:border-white/15 dark:bg-[#111614] dark:text-[#F2F0E9]"
+                  />
+                  <input
+                    type="text"
+                    dir="rtl"
+                    value={customArabic}
+                    onChange={(e) => setCustomArabic(e.target.value)}
+                    placeholder={t.worship.zikrArabicPlaceholder}
+                    className="min-h-[44px] w-full rounded-xl border border-[#1C2420]/15 bg-white px-3.5 py-2 font-arabic text-base text-[#1C2420] dark:border-white/15 dark:bg-[#111614] dark:text-[#F2F0E9]"
+                  />
+                </div>
+
+                <input
+                  type="text"
+                  value={customMeaning}
+                  onChange={(e) => setCustomMeaning(e.target.value)}
+                  placeholder={t.worship.zikrMeaningPlaceholder}
+                  className="min-h-[44px] w-full rounded-xl border border-[#1C2420]/15 bg-white px-3.5 py-2 text-sm text-[#1C2420] dark:border-white/15 dark:bg-[#111614] dark:text-[#F2F0E9]"
+                />
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-medium text-[#5E6A63] dark:text-[#9CA7A1]">
+                    {t.worship.zikrQuickTargetLabel}:
+                  </span>
+                  {[33, 99, 100, 1000].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setCustomTarget(String(preset))}
+                      className={`min-h-[38px] rounded-xl border px-3 py-1 text-xs font-semibold tabular-nums transition-colors ${
+                        customTarget === String(preset)
+                          ? 'border-[#1F6A52] bg-[#1F6A52] text-white dark:border-[#7FD1B2] dark:bg-[#7FD1B2] dark:text-[#161C19]'
+                          : 'border-[#1C2420]/15 text-[#35403A] hover:bg-[#1C2420]/5 dark:border-white/15 dark:text-[#CBD3CE]'
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+
+                <div className={`grid gap-3 ${editingCustomId ? 'grid-cols-1' : 'sm:grid-cols-2'}`}>
+                  <input
+                    type="number"
+                    min={1}
+                    max={100000}
+                    inputMode="numeric"
+                    value={customTarget}
+                    onChange={(e) => setCustomTarget(e.target.value)}
+                    placeholder={t.worship.zikrTargetPlaceholder}
+                    className="min-h-[44px] w-full rounded-xl border border-[#1C2420]/15 bg-white px-3.5 py-2 text-sm tabular-nums text-[#1C2420] dark:border-white/15 dark:bg-[#111614] dark:text-[#F2F0E9]"
+                  />
+                  {!editingCustomId && (
+                    <input
+                      type="number"
+                      min={0}
+                      max={50000}
+                      inputMode="numeric"
+                      value={customStartCount}
+                      onChange={(e) => setCustomStartCount(e.target.value)}
+                      placeholder={t.worship.zikrStartingCountPlaceholder}
+                      className="min-h-[44px] w-full rounded-xl border border-[#1C2420]/15 bg-white px-3.5 py-2 text-sm tabular-nums text-[#1C2420] dark:border-white/15 dark:bg-[#111614] dark:text-[#F2F0E9]"
+                    />
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={closeCustomForm}
+                    className="min-h-[42px] rounded-xl border border-[#1C2420]/15 px-4 py-2 text-xs font-medium text-[#35403A] hover:bg-[#1C2420]/5 dark:border-white/15 dark:text-[#CBD3CE]"
+                  >
+                    {t.actions.cancel}
+                  </button>
+                  <button
+                    type="submit"
+                    className="min-h-[42px] rounded-xl bg-[#1F6A52] px-5 py-2 text-xs sm:text-sm font-semibold text-white transition-colors hover:bg-[#185441] dark:bg-[#7FD1B2] dark:text-[#161C19]"
+                  >
+                    {editingCustomId
+                      ? t.worship.zikrUpdateCustom
+                      : t.worship.zikrSaveCustom}
+                  </button>
+                </div>
+              </form>
+            </section>
+          )}
+
+          <div className="grid gap-6 lg:grid-cols-12">
+            {/* Interactive Counter Card */}
+            <section className="relative overflow-hidden rounded-3xl border border-[#1F6A52]/20 bg-[#FCFBF8] p-6 sm:p-8 lg:col-span-7 dark:border-[#7FD1B2]/20 dark:bg-[#171D1A]">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#1F6A52]/12 via-[#1E6E68]/5 to-transparent dark:from-[#7FD1B2]/12 dark:to-transparent"
+              />
+
+              <div className="relative flex flex-col items-center text-center">
+                <div className="flex w-full flex-wrap items-center justify-between gap-2 text-xs text-[#5E6A63] dark:text-[#9CA7A1]">
+                  <span className="font-semibold text-[#1F6A52] dark:text-[#7FD1B2]">
+                    {t.worship.zikrHeading}
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="tabular-nums">
+                      {t.worship.zikrTodayTotal}: {worship.todayZikrTotal} ·{' '}
+                      {t.worship.zikrLifetimeTotal}: {worship.lifetimeZikrTotal}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        showCustomForm && !editingCustomId
+                          ? closeCustomForm()
+                          : openCreateCustomForm()
+                      }
+                      className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#1F6A52]/25 px-2.5 py-1 text-xs font-semibold text-[#1F6A52] transition-colors hover:bg-[#1F6A52]/10 dark:border-[#7FD1B2]/30 dark:text-[#7FD1B2] whitespace-nowrap"
+                    >
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{t.worship.zikrAddCustom}</span>
+                    </button>
+                  </div>
+                </div>
 
               <p
                 dir="rtl"
@@ -669,68 +863,24 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
                 </h2>
                 <button
                   type="button"
-                  onClick={() => setShowCustomForm((prev) => !prev)}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#1F6A52]/25 px-3 py-1.5 text-xs font-medium text-[#1F6A52] transition-colors hover:bg-[#1F6A52]/8 dark:border-[#7FD1B2]/30 dark:text-[#7FD1B2]"
+                  onClick={() =>
+                    showCustomForm && !editingCustomId
+                      ? closeCustomForm()
+                      : openCreateCustomForm()
+                  }
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#1F6A52]/25 px-3 py-1.5 text-xs font-medium text-[#1F6A52] transition-colors hover:bg-[#1F6A52]/8 dark:border-[#7FD1B2]/30 dark:text-[#7FD1B2] whitespace-nowrap"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{t.worship.zikrAddCustom}</span>
                 </button>
               </div>
 
-              {showCustomForm && (
-                <form
-                  onSubmit={handleAddCustomZikr}
-                  className="mt-4 space-y-2.5 border-t border-[#1C2420]/10 pt-4 dark:border-white/10"
-                >
-                  <input
-                    type="text"
-                    value={customTranslit}
-                    onChange={(e) => setCustomTranslit(e.target.value)}
-                    placeholder={t.worship.zikrTranslitPlaceholder}
-                    required
-                    className="min-h-[42px] w-full rounded-xl border border-[#1C2420]/15 bg-white px-3 py-2 text-xs text-[#1C2420] dark:border-white/15 dark:bg-[#111614] dark:text-[#F2F0E9]"
-                  />
-                  <input
-                    type="text"
-                    dir="rtl"
-                    value={customArabic}
-                    onChange={(e) => setCustomArabic(e.target.value)}
-                    placeholder={t.worship.zikrArabicPlaceholder}
-                    className="min-h-[42px] w-full rounded-xl border border-[#1C2420]/15 bg-white px-3 py-2 text-xs text-[#1C2420] dark:border-white/15 dark:bg-[#111614] dark:text-[#F2F0E9]"
-                  />
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      type="text"
-                      value={customMeaning}
-                      onChange={(e) => setCustomMeaning(e.target.value)}
-                      placeholder={t.worship.zikrMeaningPlaceholder}
-                      className="min-h-[42px] w-full rounded-xl border border-[#1C2420]/15 bg-white px-3 py-2 text-xs text-[#1C2420] dark:border-white/15 dark:bg-[#111614] dark:text-[#F2F0E9]"
-                    />
-                    <input
-                      type="number"
-                      min={1}
-                      max={10000}
-                      value={customTarget}
-                      onChange={(e) => setCustomTarget(e.target.value)}
-                      placeholder={t.worship.zikrTargetPlaceholder}
-                      className="min-h-[42px] w-full rounded-xl border border-[#1C2420]/15 bg-white px-3 py-2 text-xs tabular-nums text-[#1C2420] dark:border-white/15 dark:bg-[#111614] dark:text-[#F2F0E9]"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    className="min-h-[40px] w-full rounded-xl bg-[#1F6A52] px-4 py-2 text-xs font-medium text-white hover:bg-[#185441] dark:bg-[#7FD1B2] dark:text-[#161C19]"
-                  >
-                    {t.worship.zikrSaveCustom}
-                  </button>
-                </form>
-              )}
-
               <div className="mt-4 space-y-2">
                 {worship.zikrItems.map((item) => {
                   const isActive = item.id === activeZikr.id;
                   const done = item.count >= item.target;
                   return (
-                    <div key={item.id} className="flex items-center gap-2">
+                    <div key={item.id} className="flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() =>
@@ -748,6 +898,11 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold text-[#1C2420] dark:text-[#F2F0E9]">
                             {item.transliteration}
+                            {item.isCustom && (
+                              <span className="ms-2 text-[11px] font-medium text-[#1F6A52] dark:text-[#7FD1B2]">
+                                · {t.worship.zikrCustomLabel}
+                              </span>
+                            )}
                           </p>
                           <p
                             dir="rtl"
@@ -769,14 +924,24 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
                       </button>
 
                       {item.isCustom && (
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteCustomZikr(item.id)}
-                          aria-label={t.actions.delete}
-                          className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#8C3B32] hover:bg-[#8C3B32]/10 dark:text-[#E59C94]"
-                        >
-                          <Trash2 className="h-4 w-4" aria-hidden="true" />
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => openEditCustomForm(item)}
+                            aria-label={t.worship.zikrEditCustom}
+                            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#35403A] hover:bg-[#1C2420]/5 dark:text-[#CBD3CE] dark:hover:bg-white/5"
+                          >
+                            <Pencil className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteCustomZikr(item.id)}
+                            aria-label={t.actions.delete}
+                            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#8C3B32] hover:bg-[#8C3B32]/10 dark:text-[#E59C94]"
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </>
                       )}
                     </div>
                   );
@@ -883,6 +1048,7 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
               )}
             </section>
           </div>
+        </div>
         </div>
       )}
 

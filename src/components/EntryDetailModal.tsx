@@ -4,6 +4,7 @@ import { CATEGORY_REGISTRY } from '../config/categories';
 import { getTranslations } from '../i18n/translations';
 import { AppLanguage, JournalEntry } from '../types/journal';
 import { formatEntryDateTime } from '../utils/formatDate';
+import { VoiceNotePlayer } from './VoiceNotePlayer';
 
 interface EntryDetailModalProps {
   language: AppLanguage;
@@ -83,7 +84,7 @@ export const EntryDetailModal: React.FC<EntryDetailModalProps> = ({
             )}
             <h2
               id="detail-entry-title"
-              className="font-display text-2xl sm:text-3xl font-semibold leading-snug text-[#1C2420] dark:text-[#F2F0E9] [text-wrap:balance]"
+              className="font-display wq-read-hero-title font-semibold leading-snug text-[#1C2420] dark:text-[#F2F0E9] [text-wrap:balance]"
             >
               {entry.title}
             </h2>
@@ -93,16 +94,27 @@ export const EntryDetailModal: React.FC<EntryDetailModalProps> = ({
             </p>
           </div>
 
-          <p className="whitespace-pre-line text-[15px] leading-[1.8] text-[#2F3A34] dark:text-[#D2DAD5]">
-            {entry.body}
-          </p>
+          {entry.body && (
+            <p className="whitespace-pre-line wq-read-body leading-[1.8] text-[#2F3A34] dark:text-[#D2DAD5]">
+              {entry.body}
+            </p>
+          )}
+
+          {entry.voiceNotes && entry.voiceNotes.length > 0 && (
+            <div className="border-t border-[#1C2420]/10 pt-4 dark:border-white/10">
+              <p className="mb-2 text-xs font-semibold text-[#5E6A63] dark:text-[#9CA7A1]">
+                {t.voice.voiceNotesHeading}
+              </p>
+              <VoiceNotePlayer language={language} voiceNotes={entry.voiceNotes} />
+            </div>
+          )}
 
           {entry.problemFaced && (
             <div className="border-t border-[#1C2420]/10 pt-4 dark:border-white/10">
               <p className="text-xs font-semibold text-[#5E6A63] dark:text-[#9CA7A1]">
                 {t.detail.problemHeading}
               </p>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#1C2420] dark:text-[#EBEAE4]">
+              <p className="mt-1.5 wq-read-sub leading-relaxed text-[#1C2420] dark:text-[#EBEAE4]">
                 {entry.problemFaced}
               </p>
             </div>
@@ -113,7 +125,7 @@ export const EntryDetailModal: React.FC<EntryDetailModalProps> = ({
               <p className="text-xs font-semibold text-[#5E6A63] dark:text-[#9CA7A1]">
                 {t.detail.lessonHeading}
               </p>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#1C2420] dark:text-[#EBEAE4]">
+              <p className="mt-1.5 wq-read-sub leading-relaxed text-[#1C2420] dark:text-[#EBEAE4]">
                 {entry.lessonLearned}
               </p>
             </div>
@@ -124,7 +136,7 @@ export const EntryDetailModal: React.FC<EntryDetailModalProps> = ({
               <p className="text-xs font-semibold text-[#5E6A63] dark:text-[#9CA7A1]">
                 {t.detail.strengthHeading}
               </p>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#1C2420] dark:text-[#EBEAE4]">
+              <p className="mt-1.5 wq-read-sub leading-relaxed text-[#1C2420] dark:text-[#EBEAE4]">
                 {entry.strengthGained}
               </p>
             </div>
@@ -135,7 +147,7 @@ export const EntryDetailModal: React.FC<EntryDetailModalProps> = ({
               <p className="text-xs font-semibold text-[#5E6A63] dark:text-[#9CA7A1]">
                 {t.detail.duaHeading}
               </p>
-              <p className="mt-1.5 whitespace-pre-line font-display text-xl italic leading-relaxed text-[#2E4A3E] dark:text-[#D5BE9C]">
+              <p className="mt-1.5 whitespace-pre-line font-display wq-read-dua italic leading-relaxed text-[#2E4A3E] dark:text-[#D5BE9C]">
                 {entry.duaText}
               </p>
             </div>
@@ -146,7 +158,7 @@ export const EntryDetailModal: React.FC<EntryDetailModalProps> = ({
               <p className="text-xs font-semibold text-[#5E6A63] dark:text-[#9CA7A1]">
                 {t.detail.intentionHeading}
               </p>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#1C2420] dark:text-[#EBEAE4]">
+              <p className="mt-1.5 wq-read-sub leading-relaxed text-[#1C2420] dark:text-[#EBEAE4]">
                 {entry.pureIntentionNote}
               </p>
             </div>

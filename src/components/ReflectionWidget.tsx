@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ArrowUpRight,
   Check,
@@ -16,6 +16,7 @@ import { getTranslations } from '../i18n/translations';
 import { AppLanguage, JournalEntry } from '../types/journal';
 import { formatEntryDate } from '../utils/formatDate';
 import { TimeWindowInfo } from '../utils/widgetScheduler';
+import { VoiceNotePlayer } from './VoiceNotePlayer';
 
 interface ReflectionWidgetProps {
   language: AppLanguage;
@@ -36,6 +37,26 @@ interface ReflectionWidgetProps {
   onOpenEntry: (entry: JournalEntry) => void;
   onWriteFirstEntry: () => void;
 }
+
+const fadeVariants = {
+  enter: {
+    opacity: 0,
+  },
+  center: {
+    opacity: 1,
+    transition: {
+      duration: 0.42,
+      ease: [0.22, 1, 0.36, 1] as const,
+    },
+  },
+  exit: {
+    opacity: 0,
+    transition: {
+      duration: 0.28,
+      ease: [0.4, 0, 1, 1] as const,
+    },
+  },
+};
 
 export const ReflectionWidget: React.FC<ReflectionWidgetProps> = ({
   language,
@@ -61,17 +82,10 @@ export const ReflectionWidget: React.FC<ReflectionWidgetProps> = ({
   const isUrdu = language === 'ur';
   const localizedWindow = t.windows[windowInfo.label] ?? windowInfo.label;
 
-  const effectiveSlot = windowInfo.globalSlotIndex + manualOffset;
-  const prevSlotRef = useRef(effectiveSlot);
-  const directionRef = useRef<1 | -1>(1);
-
-  if (effectiveSlot !== prevSlotRef.current) {
-    directionRef.current = effectiveSlot > prevSlotRef.current ? 1 : -1;
-    prevSlotRef.current = effectiveSlot;
-  }
-
-  const direction = directionRef.current;
-  const transitionKey = `${entry?.id ?? 'empty'}-${windowInfo.globalSlotIndex}-${manualOffset}-${language}`;
+  const headerTransitionKey = `${entry?.id ?? 'empty'}-${windowInfo.globalSlotIndex}-${manualOffset}-${language}`;
+  const contentTransitionKey = isPinned && entry
+    ? `pinned-${entry.id}-${language}`
+    : headerTransitionKey;
 
   const handleCopy = async () => {
     if (!entry) return;
@@ -166,24 +180,6 @@ export const ReflectionWidget: React.FC<ReflectionWidgetProps> = ({
   const category = CATEGORY_REGISTRY[entry.category];
   const categoryText = t.categories[entry.category];
 
-  const slideVariants = {
-    enter: (dir: 1 | -1) => ({
-      opacity: 0,
-      x: dir * (isUrdu ? -18 : 18),
-      y: 6,
-    }),
-    center: {
-      opacity: 1,
-      x: 0,
-      y: 0,
-    },
-    exit: (dir: 1 | -1) => ({
-      opacity: 0,
-      x: dir * (isUrdu ? 18 : -18),
-      y: -6,
-    }),
-  };
-
   return (
     <MotionConfig reducedMotion="user">
       <section
@@ -198,28 +194,37 @@ export const ReflectionWidget: React.FC<ReflectionWidgetProps> = ({
         <div className="relative p-6 sm:p-8 lg:p-10">
           {/* Top Metadata Line */}
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-[13px]">
-              <span className={`font-semibold ${category.accentTextClass}`}>
-                {categoryText.label}
-              </span>
-              <span aria-hidden="true" className="text-[#8A948E]">
-                ·
-              </span>
-              <span
-                dir="rtl"
-                lang="ar"
-                className={`font-arabic text-base leading-none ${category.accentTextClass}`}
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={headerTransitionKey}
+                variants={fadeVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-[13px] will-change-[opacity]"
               >
-                {category.arabicLabel}
-              </span>
-              <span aria-hidden="true" className="text-[#8A948E]">
-                ·
-              </span>
-              <span className="text-[#5E6A63] dark:text-[#9CA7A1]">
-                {localizedWindow}{' '}
-                <span dir="ltr">({windowInfo.rangeLabel})</span>
-              </span>
-            </div>
+                <span className={`font-semibold ${category.accentTextClass}`}>
+                  {categoryText.label}
+                </span>
+                <span aria-hidden="true" className="text-[#8A948E]">
+                  ·
+                </span>
+                <span
+                  dir="rtl"
+                  lang="ar"
+                  className={`font-arabic text-base leading-none ${category.accentTextClass}`}
+                >
+                  {category.arabicLabel}
+                </span>
+                <span aria-hidden="true" className="text-[#8A948E]">
+                  ·
+                </span>
+                <span className="text-[#5E6A63] dark:text-[#9CA7A1]">
+                  {localizedWindow}{' '}
+                  <span dir="ltr">({windowInfo.rangeLabel})</span>
+                </span>
+              </motion.div>
+            </AnimatePresence>
 
             <div className="flex items-center gap-3 text-xs text-[#5E6A63] dark:text-[#9CA7A1]">
               <span>
@@ -251,18 +256,14 @@ export const ReflectionWidget: React.FC<ReflectionWidgetProps> = ({
           </div>
 
           {/* Animated Active Reflection Content */}
-          <AnimatePresence mode="wait" custom={direction} initial={false}>
+          <AnimatePresence mode="wait" initial={false}>
             <motion.div
-              key={transitionKey}
-              custom={direction}
-              variants={slideVariants}
+              key={contentTransitionKey}
+              variants={fadeVariants}
               initial="enter"
               animate="center"
               exit="exit"
-              transition={{
-                duration: 0.28,
-                ease: [0.16, 1, 0.3, 1],
-              }}
+              className="will-change-[opacity]"
             >
               <div className="mt-7 max-w-3xl">
                 {(entry.surahReference || entry.memoryContext || entry.isStarter) && (
@@ -280,13 +281,25 @@ export const ReflectionWidget: React.FC<ReflectionWidgetProps> = ({
                   </div>
                 )}
 
-                <h2 className="font-display text-3xl sm:text-4xl font-semibold leading-[1.2] tracking-tight text-[#1C2420] dark:text-[#F4F2EC] [text-wrap:balance]">
+                <h2 className="font-display wq-read-hero-title font-semibold leading-[1.2] tracking-tight text-[#1C2420] dark:text-[#F4F2EC] [text-wrap:balance]">
                   {entry.title}
                 </h2>
 
-                <p className="mt-4 text-[15px] sm:text-base leading-[1.75] text-[#35403A] dark:text-[#CBD3CE]">
-                  {entry.body}
-                </p>
+                {entry.body && (
+                  <p className="mt-4 wq-read-body leading-[1.75] text-[#35403A] dark:text-[#CBD3CE]">
+                    {entry.body}
+                  </p>
+                )}
+
+                {entry.voiceNotes && entry.voiceNotes.length > 0 && (
+                  <div className="mt-4 max-w-xl">
+                    <VoiceNotePlayer
+                      language={language}
+                      voiceNotes={entry.voiceNotes}
+                      compact
+                    />
+                  </div>
+                )}
               </div>
 
               {(entry.lessonLearned ||
@@ -300,7 +313,7 @@ export const ReflectionWidget: React.FC<ReflectionWidgetProps> = ({
                       <p className="text-xs font-semibold text-[#5E6A63] dark:text-[#9AA69F]">
                         {t.widget.whatTaughtMe}
                       </p>
-                      <p className="mt-1.5 text-sm sm:text-[15px] leading-relaxed text-[#1C2420] dark:text-[#EBEAE4]">
+                      <p className="mt-1.5 wq-read-sub leading-relaxed text-[#1C2420] dark:text-[#EBEAE4]">
                         {entry.lessonLearned}
                       </p>
                     </div>
@@ -311,7 +324,7 @@ export const ReflectionWidget: React.FC<ReflectionWidgetProps> = ({
                       <p className="text-xs font-semibold text-[#5E6A63] dark:text-[#9AA69F]">
                         {t.widget.howStronger}
                       </p>
-                      <p className="mt-1.5 text-sm sm:text-[15px] leading-relaxed text-[#1C2420] dark:text-[#EBEAE4]">
+                      <p className="mt-1.5 wq-read-sub leading-relaxed text-[#1C2420] dark:text-[#EBEAE4]">
                         {entry.strengthGained}
                       </p>
                     </div>
@@ -322,7 +335,7 @@ export const ReflectionWidget: React.FC<ReflectionWidgetProps> = ({
                       <p className="text-xs font-semibold text-[#5E6A63] dark:text-[#9AA69F]">
                         {t.widget.weightCarried}
                       </p>
-                      <p className="mt-1.5 text-sm sm:text-[15px] leading-relaxed text-[#1C2420] dark:text-[#EBEAE4]">
+                      <p className="mt-1.5 wq-read-sub leading-relaxed text-[#1C2420] dark:text-[#EBEAE4]">
                         {entry.problemFaced}
                       </p>
                     </div>
@@ -333,7 +346,7 @@ export const ReflectionWidget: React.FC<ReflectionWidgetProps> = ({
                       <p className="text-xs font-semibold text-[#5E6A63] dark:text-[#9AA69F]">
                         {t.widget.duaShared}
                       </p>
-                      <p className="mt-1.5 font-display text-lg sm:text-xl italic leading-relaxed text-[#2E4A3E] dark:text-[#D5BE9C]">
+                      <p className="mt-1.5 font-display wq-read-dua italic leading-relaxed text-[#2E4A3E] dark:text-[#D5BE9C]">
                         {entry.duaText}
                       </p>
                     </div>
@@ -344,7 +357,7 @@ export const ReflectionWidget: React.FC<ReflectionWidgetProps> = ({
                       <p className="text-xs font-semibold text-[#5E6A63] dark:text-[#9AA69F]">
                         {t.widget.purelyForAllah}
                       </p>
-                      <p className="mt-1.5 text-sm sm:text-[15px] leading-relaxed text-[#1C2420] dark:text-[#EBEAE4]">
+                      <p className="mt-1.5 wq-read-sub leading-relaxed text-[#1C2420] dark:text-[#EBEAE4]">
                         {entry.pureIntentionNote}
                       </p>
                     </div>
@@ -357,9 +370,18 @@ export const ReflectionWidget: React.FC<ReflectionWidgetProps> = ({
           {/* Quiet Control Footer */}
           <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-[#1C2420]/10 pt-5 dark:border-white/10">
             <div className="flex items-center gap-1.5 text-xs text-[#647069] dark:text-[#9AA69F]">
-              <span>
-                {t.widget.savedPrefix} {formatEntryDate(entry.createdAt, language)}
-              </span>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={contentTransitionKey}
+                  variants={fadeVariants}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  className="will-change-[opacity]"
+                >
+                  {t.widget.savedPrefix} {formatEntryDate(entry.createdAt, language)}
+                </motion.span>
+              </AnimatePresence>
               <span aria-hidden="true">·</span>
               <span className="tabular-nums">
                 {eligibleCount} {t.widget.inRotation}

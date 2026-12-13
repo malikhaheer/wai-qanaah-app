@@ -1,4 +1,4 @@
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Capacitor, PluginListenerHandle, registerPlugin } from '@capacitor/core';
 import {
   AppLanguage,
   JournalEntry,
@@ -24,6 +24,10 @@ interface WaiWidgetBridgePlugin {
     fileName: string;
     content: string;
   }): Promise<{ saved: boolean; cancelled: boolean }>;
+  exportPdfFile(options: {
+    fileName: string;
+    base64Data: string;
+  }): Promise<{ saved: boolean; cancelled: boolean }>;
   importBackupFile(): Promise<{ cancelled: boolean; content?: string }>;
   syncNotifications(options: {
     language: AppLanguage;
@@ -43,6 +47,14 @@ interface WaiWidgetBridgePlugin {
   getNotificationPermissionStatus(): Promise<{ status: NativeNotifStatus }>;
   requestNotificationPermission(): Promise<{ status: NativeNotifStatus }>;
   sendTestNotification(): Promise<{ sent: boolean }>;
+  ensureMicrophonePermission(): Promise<{ status: 'granted' | 'denied' }>;
+  isNativeSpeechAvailable(): Promise<{ available: boolean }>;
+  startSpeechRecognition(options: { language: string }): Promise<{ started: boolean }>;
+  stopSpeechRecognition(): Promise<{ stopped: boolean }>;
+  addListener(
+    eventName: 'speechPartial' | 'speechFinal' | 'speechState' | 'speechError',
+    listenerFunc: (data: { text?: string; listening?: boolean; message?: string }) => void
+  ): Promise<PluginListenerHandle>;
 }
 
 const WaiWidgetBridge = registerPlugin<WaiWidgetBridgePlugin>('WaiWidgetBridge');
@@ -110,6 +122,25 @@ export async function exportNativeAndroidBackup(
   }
 
   const res = await WaiWidgetBridge.exportBackupFile({ fileName, content });
+  return {
+    handled: true,
+    saved: Boolean(res?.saved),
+    cancelled: Boolean(res?.cancelled),
+  };
+}
+
+/**
+ * Saves a binary PDF file directly via Android Storage Access Framework (ACTION_CREATE_DOCUMENT).
+ */
+export async function exportNativeAndroidPdf(
+  fileName: string,
+  base64Data: string
+): Promise<{ handled: boolean; saved: boolean; cancelled: boolean }> {
+  if (!isNativeAndroidApp()) {
+    return { handled: false, saved: false, cancelled: false };
+  }
+
+  const res = await WaiWidgetBridge.exportPdfFile({ fileName, base64Data });
   return {
     handled: true,
     saved: Boolean(res?.saved),
@@ -231,5 +262,93 @@ export async function sendNativeTestNotification(
   }
 
   return false;
+}
+
+export async function ensureNativeMicrophonePermission(): Promise<'granted' | 'denied'> {
+  if (!isNativeAndroidApp()) {
+    return 'granted';
+  }
+  try {
+    const res = await WaiWidgetBridge.ensureMicrophonePermission();
+    return res?.status === 'granted' ? 'granted' : 'denied';
+  } catch {
+    return 'denied';
+  }
+}
+
+export async function isNativeAndroidSpeechAvailable(): Promise<boolean> {
+  if (!isNativeAndroidApp()) {
+    return false;
+  }
+  try {
+    const res = await WaiWidgetBridge.isNativeSpeechAvailable();
+    return Boolean(res?.available);
+  } catch {
+    return false;
+  }
+}
+
+export async function startNativeAndroidSpeech(language: string): Promise<boolean> {
+  if (!isNativeAndroidApp()) {
+    return false;
+  }
+  const res = await WaiWidgetBridge.startSpeechRecognition({ language });
+  return Boolean(res?.started);
+}
+
+export async function stopNativeAndroidSpeech(): Promise<void> {
+  if (!isNativeAndroidApp()) {
+    return;
+  }
+  try {
+    await WaiWidgetBridge.stopSpeechRecognition();
+  } catch {
+    // Ignore stop failure
+  }
+}
+
+export async function subscribeNativeAndroidSpeech(handlers: {
+  onPartial?: (text: string) => void;
+  onFinal?: (text: string) => void;
+  onState?: (listening: boolean) => void;
+  onError?: (message: string) => void;
+}): Promise<() => Promise<void>> {
+  if (!isNativeAndroidApp()) {
+    return async () => {};
+  }
+
+  const handles: PluginListenerHandle[] = [];
+  if (handlers.onPartial) {
+    handles.push(
+      await WaiWidgetBridge.addListener('speechPartial', (d) => {
+        if (typeof d?.text === 'string') handlers.onPartial?.(d.text);
+      })
+    );
+  }
+  if (handlers.onFinal) {
+    handles.push(
+      await WaiWidgetBridge.addListener('speechFinal', (d) => {
+        if (typeof d?.text === 'string') handlers.onFinal?.(d.text);
+      })
+    );
+  }
+  if (handlers.onState) {
+    handles.push(
+      await WaiWidgetBridge.addListener('speechState', (d) => {
+        if (typeof d?.listening === 'boolean') handlers.onState?.(d.listening);
+      })
+    );
+  }
+  if (handlers.onError) {
+    handles.push(
+      await WaiWidgetBridge.addListener('speechError', (d) => {
+        handlers.onError?.(d?.message || 'Speech recognition error');
+      })
+    );
+  }
+
+  return async () => {
+    await Promise.all(handles.map((h) => h.remove().catch(() => {})));
+  };
 }
 
