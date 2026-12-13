@@ -110,6 +110,8 @@ export function useVoiceTools(options: {
 
   const shouldDictateRef = useRef(false);
   const webRecognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+  const webRestartTimerRef = useRef<number | null>(null);
+  const lastWebInterimRef = useRef('');
   const nativeCleanupRef = useRef<(() => Promise<void>) | null>(null);
   const commitCallbackRef = useRef(onCommitDictation);
   commitCallbackRef.current = onCommitDictation;
@@ -149,6 +151,12 @@ export function useVoiceTools(options: {
     shouldDictateRef.current = false;
     setIsDictating(false);
     setInterimText('');
+    lastWebInterimRef.current = '';
+
+    if (webRestartTimerRef.current !== null) {
+      window.clearTimeout(webRestartTimerRef.current);
+      webRestartTimerRef.current = null;
+    }
 
     if (webRecognitionRef.current) {
       const rec = webRecognitionRef.current;
@@ -288,12 +296,30 @@ export function useVoiceTools(options: {
 
   const startWebSpeech = useCallback(
     (lang: DictationLocale) => {
+      if (webRestartTimerRef.current !== null) {
+        window.clearTimeout(webRestartTimerRef.current);
+        webRestartTimerRef.current = null;
+      }
+
       const Ctor = getSpeechRecognitionCtor();
       if (!Ctor) {
         shouldDictateRef.current = false;
         setIsDictating(false);
         setDictationError(t.voice.dictationUnsupported);
         return;
+      }
+
+      if (webRecognitionRef.current) {
+        const oldRec = webRecognitionRef.current;
+        webRecognitionRef.current = null;
+        try {
+          oldRec.onresult = null;
+          oldRec.onerror = null;
+          oldRec.onend = null;
+          oldRec.abort();
+        } catch {
+          // Ignore cleanup errors
+        }
       }
 
       const recognition = new Ctor();
@@ -314,13 +340,20 @@ export function useVoiceTools(options: {
           }
         }
         if (finalChunk.trim()) {
+          lastWebInterimRef.current = '';
           commitCallbackRef.current(finalChunk.trim());
         }
-        setInterimText(interimChunk.trim());
+        const trimmedInterim = interimChunk.trim();
+        lastWebInterimRef.current = trimmedInterim;
+        setInterimText(trimmedInterim);
       };
 
       recognition.onerror = (event) => {
-        if (event.error === 'no-speech' || event.error === 'aborted') {
+        if (
+          event.error === 'no-speech' ||
+          event.error === 'aborted' ||
+          event.error === 'audio-capture'
+        ) {
           return;
         }
         if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
@@ -332,20 +365,28 @@ export function useVoiceTools(options: {
         }
         shouldDictateRef.current = false;
         setIsDictating(false);
+        lastWebInterimRef.current = '';
         setInterimText('');
       };
 
       recognition.onend = () => {
+        if (lastWebInterimRef.current) {
+          const leftover = lastWebInterimRef.current;
+          lastWebInterimRef.current = '';
+          commitCallbackRef.current(leftover);
+        }
+        setInterimText('');
+
         if (shouldDictateRef.current && webRecognitionRef.current === recognition) {
-          try {
-            recognition.start();
-          } catch {
-            shouldDictateRef.current = false;
-            setIsDictating(false);
-            setInterimText('');
-          }
-        } else {
-          setInterimText('');
+          webRecognitionRef.current = null;
+          webRestartTimerRef.current = window.setTimeout(() => {
+            webRestartTimerRef.current = null;
+            if (shouldDictateRef.current) {
+              startWebSpeech(lang);
+            }
+          }, 160);
+        } else if (!shouldDictateRef.current) {
+          setIsDictating(false);
         }
       };
 
@@ -355,9 +396,17 @@ export function useVoiceTools(options: {
         setIsDictating(true);
       } catch {
         webRecognitionRef.current = null;
-        shouldDictateRef.current = false;
-        setIsDictating(false);
-        setDictationError(t.voice.dictationGenericError);
+        if (shouldDictateRef.current) {
+          webRestartTimerRef.current = window.setTimeout(() => {
+            webRestartTimerRef.current = null;
+            if (shouldDictateRef.current) {
+              startWebSpeech(lang);
+            }
+          }, 280);
+        } else {
+          setIsDictating(false);
+          setDictationError(t.voice.dictationGenericError);
+        }
       }
     },
     [

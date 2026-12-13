@@ -57,6 +57,9 @@ public class WaiWidgetBridgePlugin extends Plugin {
     private SpeechRecognizer speechRecognizer;
     private boolean speechListeningActive = false;
     private String activeSpeechLanguage = "en-US";
+    private String lastPartialSpeech = "";
+    private int consecutiveNetworkErrors = 0;
+    private Runnable pendingRestartRunnable;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     @PluginMethod
@@ -430,10 +433,12 @@ public class WaiWidgetBridgePlugin extends Plugin {
             ? requestedLang
             : "en-US";
         speechListeningActive = true;
+        lastPartialSpeech = "";
+        consecutiveNetworkErrors = 0;
 
         mainHandler.post(() -> {
             try {
-                beginNativeListeningSession();
+                beginNativeListeningSession(true);
                 JSObject ret = new JSObject();
                 ret.put("started", true);
                 call.resolve(ret);
@@ -447,7 +452,10 @@ public class WaiWidgetBridgePlugin extends Plugin {
     @PluginMethod
     public void stopSpeechRecognition(PluginCall call) {
         speechListeningActive = false;
+        lastPartialSpeech = "";
+        consecutiveNetworkErrors = 0;
         mainHandler.post(() -> {
+            cancelPendingRestart();
             teardownSpeechRecognizer();
             JSObject state = new JSObject();
             state.put("listening", false);
@@ -458,110 +466,185 @@ public class WaiWidgetBridgePlugin extends Plugin {
         });
     }
 
-    private void beginNativeListeningSession() {
-        teardownSpeechRecognizer();
+    private void cancelPendingRestart() {
+        if (pendingRestartRunnable != null) {
+            mainHandler.removeCallbacks(pendingRestartRunnable);
+            pendingRestartRunnable = null;
+        }
+    }
+
+    private void scheduleListeningRestart(long delayMs, boolean recreateRecognizer) {
+        cancelPendingRestart();
         if (!speechListeningActive) {
             return;
         }
-
-        speechRecognizer = SpeechRecognizer.createSpeechRecognizer(getContext());
-        speechRecognizer.setRecognitionListener(new RecognitionListener() {
-            @Override
-            public void onReadyForSpeech(Bundle params) {
-                JSObject state = new JSObject();
-                state.put("listening", true);
-                notifyListeners("speechState", state);
+        pendingRestartRunnable = () -> {
+            pendingRestartRunnable = null;
+            if (speechListeningActive) {
+                beginNativeListeningSession(recreateRecognizer);
             }
+        };
+        mainHandler.postDelayed(pendingRestartRunnable, delayMs);
+    }
 
-            @Override
-            public void onBeginningOfSpeech() {}
-
-            @Override
-            public void onRmsChanged(float rmsdB) {}
-
-            @Override
-            public void onBufferReceived(byte[] buffer) {}
-
-            @Override
-            public void onEndOfSpeech() {}
-
-            @Override
-            public void onError(int error) {
-                if (!speechListeningActive) {
-                    return;
-                }
-                if (
-                    error == SpeechRecognizer.ERROR_NO_MATCH ||
-                    error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT ||
-                    error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY
-                ) {
-                    mainHandler.postDelayed(() -> {
-                        if (speechListeningActive) {
-                            beginNativeListeningSession();
-                        }
-                    }, 220);
-                    return;
-                }
-
-                speechListeningActive = false;
-                teardownSpeechRecognizer();
-                JSObject err = new JSObject();
-                err.put("code", error);
-                err.put("message", mapSpeechErrorMessage(error));
-                notifyListeners("speechError", err);
-
-                JSObject state = new JSObject();
-                state.put("listening", false);
-                notifyListeners("speechState", state);
-            }
-
-            @Override
-            public void onResults(Bundle results) {
-                ArrayList<String> matches =
-                    results != null ? results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) : null;
-                if (matches != null && !matches.isEmpty()) {
-                    String text = matches.get(0);
-                    if (text != null && !text.trim().isEmpty()) {
-                        JSObject payload = new JSObject();
-                        payload.put("text", text.trim());
-                        notifyListeners("speechFinal", payload);
-                    }
-                }
-                if (speechListeningActive) {
-                    mainHandler.postDelayed(() -> {
-                        if (speechListeningActive) {
-                            beginNativeListeningSession();
-                        }
-                    }, 120);
-                }
-            }
-
-            @Override
-            public void onPartialResults(Bundle partialResults) {
-                ArrayList<String> matches =
-                    partialResults != null
-                        ? partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                        : null;
-                if (matches != null && !matches.isEmpty()) {
-                    String text = matches.get(0);
-                    if (text != null) {
-                        JSObject payload = new JSObject();
-                        payload.put("text", text);
-                        notifyListeners("speechPartial", payload);
-                    }
-                }
-            }
-
-            @Override
-            public void onEvent(int eventType, Bundle params) {}
-        });
-
+    private Intent buildSpeechIntent() {
         Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, activeSpeechLanguage);
         intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
         intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
-        speechRecognizer.startListening(intent);
+        intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 10000L);
+        intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 8000L);
+        intent.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 5000L);
+        return intent;
+    }
+
+    private void beginNativeListeningSession(boolean forceRecreate) {
+        cancelPendingRestart();
+        if (!speechListeningActive) {
+            return;
+        }
+
+        if (forceRecreate) {
+            teardownSpeechRecognizer();
+        }
+
+        if (speechRecognizer == null) {
+            speechRecognizer = SpeechRecognizer.createSpeechRecognizer(getContext());
+            speechRecognizer.setRecognitionListener(new RecognitionListener() {
+                @Override
+                public void onReadyForSpeech(Bundle params) {
+                    if (!speechListeningActive) return;
+                    JSObject state = new JSObject();
+                    state.put("listening", true);
+                    notifyListeners("speechState", state);
+                }
+
+                @Override
+                public void onBeginningOfSpeech() {}
+
+                @Override
+                public void onRmsChanged(float rmsdB) {}
+
+                @Override
+                public void onBufferReceived(byte[] buffer) {}
+
+                @Override
+                public void onEndOfSpeech() {}
+
+                @Override
+                public void onError(int error) {
+                    if (!speechListeningActive) {
+                        return;
+                    }
+
+                    if (
+                        (error == SpeechRecognizer.ERROR_NO_MATCH ||
+                            error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) &&
+                        !lastPartialSpeech.trim().isEmpty()
+                    ) {
+                        JSObject payload = new JSObject();
+                        payload.put("text", lastPartialSpeech.trim());
+                        notifyListeners("speechFinal", payload);
+                        lastPartialSpeech = "";
+                    }
+
+                    if (
+                        error == SpeechRecognizer.ERROR_NO_MATCH ||
+                        error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
+                    ) {
+                        consecutiveNetworkErrors = 0;
+                        scheduleListeningRestart(120, false);
+                        return;
+                    }
+
+                    if (
+                        error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ||
+                        error == SpeechRecognizer.ERROR_CLIENT ||
+                        error == SpeechRecognizer.ERROR_AUDIO ||
+                        error == 11 // ERROR_SERVER_DISCONNECTED (API 31+)
+                    ) {
+                        scheduleListeningRestart(260, true);
+                        return;
+                    }
+
+                    if (
+                        (error == SpeechRecognizer.ERROR_NETWORK ||
+                            error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) &&
+                        consecutiveNetworkErrors < 2
+                    ) {
+                        consecutiveNetworkErrors++;
+                        scheduleListeningRestart(500, true);
+                        return;
+                    }
+
+                    speechListeningActive = false;
+                    lastPartialSpeech = "";
+                    teardownSpeechRecognizer();
+                    JSObject err = new JSObject();
+                    err.put("code", error);
+                    err.put("message", mapSpeechErrorMessage(error));
+                    notifyListeners("speechError", err);
+
+                    JSObject state = new JSObject();
+                    state.put("listening", false);
+                    notifyListeners("speechState", state);
+                }
+
+                @Override
+                public void onResults(Bundle results) {
+                    consecutiveNetworkErrors = 0;
+                    ArrayList<String> matches =
+                        results != null
+                            ? results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                            : null;
+                    String finalText =
+                        matches != null && !matches.isEmpty() && matches.get(0) != null
+                            ? matches.get(0).trim()
+                            : "";
+                    if (finalText.isEmpty() && !lastPartialSpeech.trim().isEmpty()) {
+                        finalText = lastPartialSpeech.trim();
+                    }
+                    lastPartialSpeech = "";
+
+                    if (!finalText.isEmpty()) {
+                        JSObject payload = new JSObject();
+                        payload.put("text", finalText);
+                        notifyListeners("speechFinal", payload);
+                    }
+
+                    if (speechListeningActive) {
+                        scheduleListeningRestart(80, false);
+                    }
+                }
+
+                @Override
+                public void onPartialResults(Bundle partialResults) {
+                    ArrayList<String> matches =
+                        partialResults != null
+                            ? partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                            : null;
+                    if (matches != null && !matches.isEmpty()) {
+                        String text = matches.get(0);
+                        if (text != null && !text.trim().isEmpty()) {
+                            lastPartialSpeech = text.trim();
+                            JSObject payload = new JSObject();
+                            payload.put("text", lastPartialSpeech);
+                            notifyListeners("speechPartial", payload);
+                        }
+                    }
+                }
+
+                @Override
+                public void onEvent(int eventType, Bundle params) {}
+            });
+        }
+
+        try {
+            speechRecognizer.startListening(buildSpeechIntent());
+        } catch (Exception e) {
+            scheduleListeningRestart(300, true);
+        }
     }
 
     private void teardownSpeechRecognizer() {
@@ -600,7 +683,10 @@ public class WaiWidgetBridgePlugin extends Plugin {
     @Override
     protected void handleOnDestroy() {
         speechListeningActive = false;
-        mainHandler.post(this::teardownSpeechRecognizer);
+        mainHandler.post(() -> {
+            cancelPendingRestart();
+            teardownSpeechRecognizer();
+        });
         super.handleOnDestroy();
     }
 
