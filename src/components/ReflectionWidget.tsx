@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  Lock,
   Pin,
   PinOff,
   Power,
@@ -223,6 +224,17 @@ export const ReflectionWidget: React.FC<ReflectionWidgetProps> = ({
                   {localizedWindow}{' '}
                   <span dir="ltr">({windowInfo.rangeLabel})</span>
                 </span>
+                {entry.isPrivate && (
+                  <>
+                    <span aria-hidden="true" className="text-[#8A948E]">
+                      ·
+                    </span>
+                    <span className="inline-flex items-center gap-1 font-medium text-[#5A4E82] dark:text-[#BEB0E8]">
+                      <Lock className="h-3 w-3" aria-hidden="true" />
+                      <span>{t.privacy.label}</span>
+                    </span>
+                  </>
+                )}
               </motion.div>
             </AnimatePresence>
 

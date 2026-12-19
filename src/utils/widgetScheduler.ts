@@ -116,10 +116,19 @@ function deterministicHash(seed: number): number {
 
 export function getEligibleWidgetEntries(
   entries: JournalEntry[],
-  widgetSettings: WidgetSettings
+  widgetSettings: WidgetSettings,
+  showPrivateOnWidget = true,
+  hiddenWidgetCategories: EntryCategory[] = []
 ): JournalEntry[] {
   const enabledSet = new Set<EntryCategory>(widgetSettings.enabledCategories);
-  return entries.filter((e) => e.includeInWidget && enabledSet.has(e.category));
+  const shieldedSet = new Set<EntryCategory>(hiddenWidgetCategories);
+  return entries.filter((e) => {
+    if (!e.includeInWidget) return false;
+    if (!enabledSet.has(e.category)) return false;
+    if (shieldedSet.has(e.category)) return false;
+    if (e.isPrivate && !showPrivateOnWidget) return false;
+    return true;
+  });
 }
 
 /**
@@ -131,9 +140,16 @@ export function selectEntryForSlot(
   entries: JournalEntry[],
   widgetSettings: WidgetSettings,
   globalSlotIndex: number,
-  manualOffset = 0
+  manualOffset = 0,
+  showPrivateOnWidget = true,
+  hiddenWidgetCategories: EntryCategory[] = []
 ): JournalEntry | null {
-  const eligible = getEligibleWidgetEntries(entries, widgetSettings);
+  const eligible = getEligibleWidgetEntries(
+    entries,
+    widgetSettings,
+    showPrivateOnWidget,
+    hiddenWidgetCategories
+  );
   if (eligible.length === 0) return null;
 
   // If user pinned an entry and hasn't manually stepped away
@@ -170,7 +186,9 @@ export function selectEntryForSlot(
 export function buildTodaySchedule(
   entries: JournalEntry[],
   widgetSettings: WidgetSettings,
-  now: Date
+  now: Date,
+  showPrivateOnWidget = true,
+  hiddenWidgetCategories: EntryCategory[] = []
 ): ScheduledWidgetSlot[] {
   const safeHours = Math.max(1, Math.min(12, Math.floor(widgetSettings.rotationHours)));
   const slotsPerDay = Math.floor(24 / safeHours);
@@ -188,7 +206,14 @@ export function buildTodaySchedule(
       0
     );
     const windowInfo = getWindowInfoForDate(slotDate, safeHours);
-    const entry = selectEntryForSlot(entries, { ...widgetSettings, pinnedEntryId: null }, windowInfo.globalSlotIndex, 0);
+    const entry = selectEntryForSlot(
+      entries,
+      { ...widgetSettings, pinnedEntryId: null },
+      windowInfo.globalSlotIndex,
+      0,
+      showPrivateOnWidget,
+      hiddenWidgetCategories
+    );
     schedule.push({
       window: windowInfo,
       entry,

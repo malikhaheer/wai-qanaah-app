@@ -3,6 +3,9 @@ import {
   ArrowDownUp,
   FileDown,
   Heart,
+  Image as ImageIcon,
+  Lock,
+  LockOpen,
   Mic,
   PenLine,
   Search,
@@ -11,6 +14,9 @@ import {
 } from 'lucide-react';
 import { CATEGORY_LIST, CATEGORY_REGISTRY } from '../config/categories';
 import { getTranslations } from '../i18n/translations';
+import { JournalInsightsStrip } from '../trialPack/JournalInsightsStrip';
+import { getTrialPackTranslations } from '../trialPack/trialPackTranslations';
+import { HEART_STATE_OPTIONS, HeartStateId } from '../trialPack/trialPackTypes';
 import { AppLanguage, EntryCategory, JournalEntry } from '../types/journal';
 import { formatEntryDate } from '../utils/formatDate';
 import { exportJournalToPdf } from '../utils/journalPdfExporter';
@@ -18,31 +24,49 @@ import { exportJournalToPdf } from '../utils/journalPdfExporter';
 type DateRangeFilter = 'all' | 'today' | 'week' | 'month';
 type SortOrder = 'newest' | 'oldest';
 
+export type JournalFilter = EntryCategory | 'all' | 'favorites' | 'private';
+
 interface JournalViewProps {
   language: AppLanguage;
   entries: JournalEntry[];
-  activeFilter?: EntryCategory | 'all' | 'favorites';
-  onChangeFilter?: (filter: EntryCategory | 'all' | 'favorites') => void;
+  isPrivacyUnlocked: boolean;
+  hasPrivacyPin: boolean;
+  activeFilter?: JournalFilter;
+  onChangeFilter?: (filter: JournalFilter) => void;
+  onRequestUnlock: () => void;
+  onLockPrivate: () => void;
   onOpenEntry: (entry: JournalEntry) => void;
-  onOpenComposerWithCategory: (category: EntryCategory) => void;
+  onOpenComposerWithCategory: (category: EntryCategory, isPrivate?: boolean) => void;
   onClearStarters: () => void;
+  // Trial Pack optional props
+  trialPackEnabled?: boolean;
+  showVoiceUpgrades?: boolean;
+  showTagsAndHeart?: boolean;
 }
 
 export const JournalView: React.FC<JournalViewProps> = ({
   language,
   entries,
+  isPrivacyUnlocked,
+  hasPrivacyPin,
   activeFilter,
   onChangeFilter,
+  onRequestUnlock,
+  onLockPrivate,
   onOpenEntry,
   onOpenComposerWithCategory,
   onClearStarters,
+  trialPackEnabled = false,
+  showVoiceUpgrades = false,
+  showTagsAndHeart = false,
 }) => {
-  const [internalFilter, setInternalFilter] = useState<
-    EntryCategory | 'all' | 'favorites'
-  >('all');
+  const [internalFilter, setInternalFilter] = useState<JournalFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [dateRange, setDateRange] = useState<DateRangeFilter>('all');
   const [widgetOnly, setWidgetOnly] = useState(false);
+  const [voiceOnly, setVoiceOnly] = useState(false);
+  const [selectedHeartState, setSelectedHeartState] = useState<HeartStateId | 'all'>('all');
+  const [selectedTag, setSelectedTag] = useState('');
   const [sortOrder, setSortOrder] = useState<SortOrder>('newest');
   const [exportingPdf, setExportingPdf] = useState(false);
   const [pdfMessage, setPdfMessage] = useState<{
@@ -51,19 +75,31 @@ export const JournalView: React.FC<JournalViewProps> = ({
   } | null>(null);
 
   const filter = activeFilter ?? internalFilter;
-  const setFilter = (next: EntryCategory | 'all' | 'favorites') => {
+  const setFilter = (next: JournalFilter) => {
     setInternalFilter(next);
     onChangeFilter?.(next);
   };
 
   const t = getTranslations(language);
-  const hasStarterEntries = useMemo(() => entries.some((e) => e.isStarter), [entries]);
+  const tp = getTrialPackTranslations(language);
+  const privateEntries = useMemo(() => entries.filter((e) => e.isPrivate), [entries]);
+  const visibleEntries = useMemo(
+    () => (isPrivacyUnlocked ? entries : entries.filter((e) => !e.isPrivate)),
+    [entries, isPrivacyUnlocked]
+  );
+  const hasStarterEntries = useMemo(
+    () => visibleEntries.some((e) => e.isStarter),
+    [visibleEntries]
+  );
 
   const hasActiveFilters =
     filter !== 'all' ||
     searchQuery.trim().length > 0 ||
     dateRange !== 'all' ||
     widgetOnly ||
+    voiceOnly ||
+    selectedHeartState !== 'all' ||
+    selectedTag.length > 0 ||
     sortOrder !== 'newest';
 
   const handleClearFilters = () => {
@@ -71,10 +107,17 @@ export const JournalView: React.FC<JournalViewProps> = ({
     setSearchQuery('');
     setDateRange('all');
     setWidgetOnly(false);
+    setVoiceOnly(false);
+    setSelectedHeartState('all');
+    setSelectedTag('');
     setSortOrder('newest');
   };
 
   const filteredEntries = useMemo(() => {
+    if (filter === 'private' && !isPrivacyUnlocked) {
+      return [];
+    }
+
     const q = searchQuery.trim().toLowerCase();
     const now = new Date();
     const startOfToday = new Date(
@@ -85,13 +128,28 @@ export const JournalView: React.FC<JournalViewProps> = ({
     const weekAgoMs = startOfToday - 6 * 86_400_000;
     const monthAgoMs = startOfToday - 29 * 86_400_000;
 
-    const matched = entries.filter((entry) => {
+    const matched = visibleEntries.filter((entry) => {
       if (filter === 'favorites' && !entry.isFavorite) return false;
-      if (filter !== 'all' && filter !== 'favorites' && entry.category !== filter) {
+      if (filter === 'private' && !entry.isPrivate) return false;
+      if (
+        filter !== 'all' &&
+        filter !== 'favorites' &&
+        filter !== 'private' &&
+        entry.category !== filter
+      ) {
         return false;
       }
       if (widgetOnly && !entry.includeInWidget) {
         return false;
+      }
+      if (trialPackEnabled && showVoiceUpgrades && voiceOnly) {
+        if (!entry.voiceNotes || entry.voiceNotes.length === 0) return false;
+      }
+      if (trialPackEnabled && showTagsAndHeart && selectedHeartState !== 'all') {
+        if (entry.heartState !== selectedHeartState) return false;
+      }
+      if (trialPackEnabled && showTagsAndHeart && selectedTag) {
+        if (!entry.tags?.includes(selectedTag)) return false;
       }
 
       if (dateRange !== 'all') {
@@ -127,7 +185,22 @@ export const JournalView: React.FC<JournalViewProps> = ({
       const tb = new Date(b.createdAt).getTime();
       return sortOrder === 'newest' ? tb - ta : ta - tb;
     });
-  }, [entries, filter, searchQuery, dateRange, widgetOnly, sortOrder, t.categories]);
+  }, [
+    visibleEntries,
+    filter,
+    isPrivacyUnlocked,
+    searchQuery,
+    dateRange,
+    widgetOnly,
+    voiceOnly,
+    selectedHeartState,
+    selectedTag,
+    trialPackEnabled,
+    showVoiceUpgrades,
+    showTagsAndHeart,
+    sortOrder,
+    t.categories,
+  ]);
 
   const handleExportPdf = async () => {
     setPdfMessage(null);
@@ -162,7 +235,22 @@ export const JournalView: React.FC<JournalViewProps> = ({
             {t.journal.heading}
           </h1>
           <p className="mt-1 text-sm text-[#5E6A63] dark:text-[#9CA7A1]">
-            <span className="tabular-nums">{entries.length}</span> {t.journal.subheading}
+            <span className="tabular-nums">{visibleEntries.length}</span> {t.journal.subheading}
+            {!isPrivacyUnlocked && privateEntries.length > 0 && (
+              <>
+                <span aria-hidden="true"> · </span>
+                <button
+                  type="button"
+                  onClick={onRequestUnlock}
+                  className="inline-flex items-center gap-1 font-medium text-[#5A4E82] hover:underline underline-offset-4 dark:text-[#BEB0E8]"
+                >
+                  <Lock className="h-3 w-3" aria-hidden="true" />
+                  <span className="tabular-nums">
+                    {privateEntries.length} {t.privacy.hiddenCountNote}
+                  </span>
+                </button>
+              </>
+            )}
           </p>
         </div>
 
@@ -230,7 +318,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
               : 'bg-[#1C2420]/[0.04] text-[#4F5A54] hover:bg-[#1C2420]/[0.08] dark:bg-white/[0.05] dark:text-[#A5B1AA] dark:hover:bg-white/[0.09]'
           }`}
         >
-          {t.journal.all} ({entries.length})
+          {t.journal.all} ({visibleEntries.length})
         </button>
 
         <button
@@ -246,8 +334,28 @@ export const JournalView: React.FC<JournalViewProps> = ({
           <span>{t.journal.favorites}</span>
         </button>
 
+        <button
+          type="button"
+          onClick={() => setFilter('private')}
+          className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+            filter === 'private'
+              ? 'bg-[#5A4E82] text-white dark:bg-[#BEB0E8] dark:text-[#161C19]'
+              : 'bg-[#5A4E82]/[0.08] text-[#5A4E82] hover:bg-[#5A4E82]/[0.14] dark:bg-[#BEB0E8]/[0.12] dark:text-[#BEB0E8] dark:hover:bg-[#BEB0E8]/[0.18]'
+          }`}
+        >
+          {isPrivacyUnlocked ? (
+            <LockOpen className="h-3.5 w-3.5" aria-hidden="true" />
+          ) : (
+            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+          <span>
+            {t.privacy.filterPrivate}
+            {isPrivacyUnlocked || !hasPrivacyPin ? ` (${privateEntries.length})` : ''}
+          </span>
+        </button>
+
         {CATEGORY_LIST.map((cat) => {
-          const count = entries.filter((e) => e.category === cat.id).length;
+          const count = visibleEntries.filter((e) => e.category === cat.id).length;
           const isSelected = filter === cat.id;
           return (
             <button
@@ -307,6 +415,22 @@ export const JournalView: React.FC<JournalViewProps> = ({
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{t.journal.widgetOnly}</span>
           </button>
+
+          {trialPackEnabled && showVoiceUpgrades && (
+            <button
+              type="button"
+              onClick={() => setVoiceOnly((v) => !v)}
+              aria-pressed={voiceOnly}
+              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
+                voiceOnly
+                  ? 'border-[#1F6A52] bg-[#1F6A52]/12 text-[#1F6A52] dark:border-[#7FD1B2] dark:bg-[#7FD1B2]/16 dark:text-[#7FD1B2]'
+                  : 'border-[#1C2420]/10 text-[#5E6A63] hover:bg-[#1C2420]/[0.04] dark:border-white/10 dark:text-[#9CA7A1] dark:hover:bg-white/[0.04]'
+              }`}
+            >
+              <Mic className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{tp.voice.voiceNotesOnly}</span>
+            </button>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-3 text-xs text-[#5E6A63] dark:text-[#9CA7A1]">
@@ -323,11 +447,33 @@ export const JournalView: React.FC<JournalViewProps> = ({
             </span>
           </button>
 
+          {isPrivacyUnlocked ? (
+            <button
+              type="button"
+              onClick={onLockPrivate}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#5A4E82]/30 bg-[#5A4E82]/[0.08] px-3 py-1.5 text-xs font-semibold text-[#5A4E82] transition-colors hover:bg-[#5A4E82]/14 dark:border-[#BEB0E8]/30 dark:bg-[#BEB0E8]/[0.12] dark:text-[#BEB0E8] whitespace-nowrap"
+            >
+              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t.privacy.lockBtn}</span>
+            </button>
+          ) : (
+            privateEntries.length > 0 && (
+              <button
+                type="button"
+                onClick={onRequestUnlock}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#5A4E82]/25 px-3 py-1.5 text-xs font-medium text-[#5A4E82] transition-colors hover:bg-[#5A4E82]/[0.08] dark:border-[#BEB0E8]/25 dark:text-[#BEB0E8] whitespace-nowrap"
+              >
+                <LockOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t.privacy.unlockBtn}</span>
+              </button>
+            )
+          )}
+
           {hasActiveFilters && (
             <div className="flex items-center gap-2">
               <span className="tabular-nums">
                 {t.journal.showingLabel} {filteredEntries.length} {t.journal.ofLabel}{' '}
-                {entries.length}
+                {visibleEntries.length}
               </span>
               <span aria-hidden="true">·</span>
               <button
@@ -342,6 +488,17 @@ export const JournalView: React.FC<JournalViewProps> = ({
         </div>
       </div>
 
+      {trialPackEnabled && showTagsAndHeart && (
+        <JournalInsightsStrip
+          language={language}
+          entries={visibleEntries}
+          selectedState={selectedHeartState}
+          selectedTag={selectedTag}
+          onSelectState={setSelectedHeartState}
+          onSelectTag={setSelectedTag}
+        />
+      )}
+
       {hasStarterEntries && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#1C2420]/10 bg-[#FCFBF8] px-4 py-3 text-xs text-[#5E6A63] dark:border-white/10 dark:bg-[#171D1A] dark:text-[#9CA7A1]">
           <span>{t.journal.sampleBanner}</span>
@@ -355,16 +512,48 @@ export const JournalView: React.FC<JournalViewProps> = ({
         </div>
       )}
 
-      {filteredEntries.length === 0 ? (
-        <div className="rounded-3xl border border-[#1C2420]/10 bg-[#FCFBF8] p-8 text-center dark:border-white/10 dark:bg-[#171D1A]">
-          <p className="font-display text-2xl font-semibold text-[#1C2420] dark:text-[#F2F0E9]">
-            {t.journal.emptyTitle}
-          </p>
+      {filter === 'private' && !isPrivacyUnlocked ? (
+        <div className="rounded-3xl border border-[#5A4E82]/25 bg-[#5A4E82]/[0.05] p-8 text-center dark:border-[#BEB0E8]/25 dark:bg-[#BEB0E8]/[0.06]">
+          <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#5A4E82]/12 text-[#5A4E82] dark:bg-[#BEB0E8]/15 dark:text-[#BEB0E8]">
+            <Lock className="h-6 w-6" aria-hidden="true" />
+          </span>
+          <h2 className="mt-4 font-display text-2xl font-semibold text-[#1C2420] dark:text-[#F2F0E9]">
+            {t.privacy.lockedCardTitle}
+          </h2>
           <p className="mx-auto mt-2 max-w-md text-sm text-[#5E6A63] dark:text-[#9CA7A1]">
-            {t.journal.emptyDesc}
+            {hasPrivacyPin
+              ? t.privacy.lockedCardDescPin
+              : t.privacy.lockedCardDescNoPin}
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-            {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={onRequestUnlock}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#5A4E82] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#493F6B] dark:bg-[#BEB0E8] dark:text-[#161C19]"
+            >
+              <LockOpen className="h-4 w-4" aria-hidden="true" />
+              <span>{t.privacy.unlockBtn}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenComposerWithCategory('tadabbur', true)}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#5A4E82]/30 px-4 py-2 text-sm font-medium text-[#5A4E82] transition-colors hover:bg-[#5A4E82]/10 dark:border-[#BEB0E8]/30 dark:text-[#BEB0E8]"
+            >
+              <PenLine className="h-4 w-4" aria-hidden="true" />
+              <span>{t.actions.writeReflection}</span>
+            </button>
+          </div>
+        </div>
+      ) : filteredEntries.length === 0 ? (
+        <div className="rounded-3xl border border-[#1C2420]/10 bg-[#FCFBF8] p-8 text-center dark:border-white/10 dark:bg-[#171D1A]">
+          <p className="font-display text-2xl font-semibold text-[#1C2420] dark:text-[#F2F0E9]">
+            {filter === 'private' ? t.privacy.emptyPrivateTitle : t.journal.emptyTitle}
+          </p>
+          <p className="mx-auto mt-2 max-w-md text-sm text-[#5E6A63] dark:text-[#9CA7A1]">
+            {filter === 'private' ? t.privacy.emptyPrivateDesc : t.journal.emptyDesc}
+          </p>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            {hasActiveFilters && filter !== 'private' && (
               <button
                 type="button"
                 onClick={handleClearFilters}
@@ -377,7 +566,10 @@ export const JournalView: React.FC<JournalViewProps> = ({
               type="button"
               onClick={() =>
                 onOpenComposerWithCategory(
-                  filter !== 'all' && filter !== 'favorites' ? filter : 'tadabbur'
+                  filter !== 'all' && filter !== 'favorites' && filter !== 'private'
+                    ? filter
+                    : 'tadabbur',
+                  filter === 'private'
                 )
               }
               className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#2E4A3E] px-4 py-2 text-sm font-medium text-[#F7F6F2] transition-colors hover:bg-[#233930] dark:bg-[#C6B08E] dark:text-[#161C19]"
@@ -412,6 +604,15 @@ export const JournalView: React.FC<JournalViewProps> = ({
                     <span dir="rtl" lang="ar" className={`font-arabic text-sm leading-none ${cat.accentTextClass}`}>
                       {cat.arabicLabel}
                     </span>
+                    {entry.isPrivate && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1 font-semibold text-[#5A4E82] dark:text-[#BEB0E8]">
+                          <Lock className="h-3 w-3" aria-hidden="true" />
+                          <span>{t.privacy.label}</span>
+                        </span>
+                      </>
+                    )}
                     {entry.surahReference && (
                       <>
                         <span aria-hidden="true">·</span>
@@ -430,6 +631,12 @@ export const JournalView: React.FC<JournalViewProps> = ({
                       <span className="inline-flex items-center gap-1 rounded-lg bg-[#1F6A52]/10 px-2 py-0.5 text-[11px] font-medium text-[#1F6A52] dark:bg-[#7FD1B2]/15 dark:text-[#7FD1B2]">
                         <Mic className="h-3 w-3" aria-hidden="true" />
                         <span className="tabular-nums">{entry.voiceNotes.length}</span>
+                      </span>
+                    )}
+                    {trialPackEnabled && entry.photos && entry.photos.length > 0 && (
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-[#B37D2E]/12 px-2 py-0.5 text-[11px] font-medium text-[#9A651D] dark:bg-[#E7BE74]/14 dark:text-[#E7BE74]">
+                        <ImageIcon className="h-3 w-3" aria-hidden="true" />
+                        <span className="tabular-nums">{entry.photos.length}</span>
                       </span>
                     )}
                     {entry.isFavorite && (
@@ -456,6 +663,27 @@ export const JournalView: React.FC<JournalViewProps> = ({
                   <p className="mt-2.5 line-clamp-1 text-xs italic text-[#2E4A3E] dark:text-[#D5BE9C]">
                     {highlight}
                   </p>
+                )}
+
+                {trialPackEnabled && showTagsAndHeart && (entry.heartState || (entry.tags && entry.tags.length > 0)) && (
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                    {entry.heartState && (() => {
+                      const meta = HEART_STATE_OPTIONS.find((s) => s.id === entry.heartState);
+                      return meta ? (
+                        <span className={`text-[10px] font-semibold ${meta.accentClass}`}>
+                          {language === 'ur' ? meta.labelUr : meta.labelEn}
+                        </span>
+                      ) : null;
+                    })()}
+                    {(entry.tags ?? []).slice(0, 4).map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-md bg-[#1C2420]/[0.05] px-1.5 py-0.5 text-[10px] text-[#5E6A63] dark:bg-white/[0.06] dark:text-[#9CA7A1]"
+                      >
+                        #{tag}
+                      </span>
+                    ))}
+                  </div>
                 )}
               </button>
             );

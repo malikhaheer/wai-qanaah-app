@@ -23,6 +23,7 @@ export interface JournalEntry {
   createdAt: string; // ISO timestamp
   updatedAt: string; // ISO timestamp
   includeInWidget: boolean;
+  isPrivate?: boolean;
   isFavorite?: boolean;
   isStarter?: boolean;
 
@@ -35,6 +36,10 @@ export interface JournalEntry {
   pureIntentionNote?: string; // Good Deed: Done purely for Allah (ikhlas reminder)
   memoryContext?: string; // Past Experience: When or where this happened
   voiceNotes?: VoiceNoteMeta[]; // Recorded voice reflections across all categories
+  // Trial Pack (spiritual-companion-pack-v1) optional fields
+  tags?: string[];
+  heartState?: import('../trialPack/trialPackTypes').HeartStateId;
+  photos?: import('../trialPack/trialPackTypes').PhotoAttachmentMeta[];
 }
 
 export interface WidgetSettings {
@@ -63,12 +68,20 @@ export interface AmbientSettings {
   customTrackName?: string;
 }
 
+export interface PrivacySettings {
+  pinHash: string | null; // Iterated SHA-256 hash of salted PIN (never plaintext)
+  pinSalt: string | null; // Random 16-byte hex salt
+  showPrivateOnWidget: boolean; // Master switch: allow private entries marked includeInWidget on widget
+  autoLockOnHide: boolean; // Re-lock private entries automatically when leaving the app
+}
+
 export interface AppSettings {
   theme: ThemeMode;
   language: AppLanguage;
   fontScale: number; // 0.9 to 1.45 reading & writing scale multiplier (default 1)
   widget: WidgetSettings;
   ambient: AmbientSettings;
+  privacy: PrivacySettings;
 }
 
 export interface JournalBackupPayload {
@@ -79,6 +92,8 @@ export interface JournalBackupPayload {
   settings: AppSettings;
   worship?: WorshipState;
   voiceNoteBlobs?: Record<string, { mimeType: string; base64: string }>;
+  // Trial Pack optional photo attachment blobs
+  photoBlobs?: Record<string, { mimeType: string; base64: string }>;
 }
 
 export type PrayerId = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';

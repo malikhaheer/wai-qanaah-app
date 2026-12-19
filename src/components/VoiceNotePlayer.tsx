@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Mic, Pause, Play, Trash2 } from 'lucide-react';
+import { Check, Lock, Mic, Pause, Pencil, Play, Trash2 } from 'lucide-react';
 import { getTranslations } from '../i18n/translations';
 import { formatVoiceDuration, loadVoiceNoteBlob } from '../storage/voiceNoteStorage';
+import { getTrialPackTranslations } from '../trialPack/trialPackTranslations';
 import { AppLanguage, VoiceNoteMeta } from '../types/journal';
 
 interface VoiceNotePlayerProps {
@@ -9,22 +10,35 @@ interface VoiceNotePlayerProps {
   voiceNotes: VoiceNoteMeta[];
   compact?: boolean;
   onDeleteNote?: (noteId: string) => void;
+  // Trial Pack optional upgrades
+  enableTrialUpgrades?: boolean;
+  isLocked?: boolean;
+  onRenameNote?: (noteId: string, newLabel: string) => void;
 }
+
+const SPEED_OPTIONS = [1, 1.25, 1.5] as const;
 
 export const VoiceNotePlayer: React.FC<VoiceNotePlayerProps> = ({
   language,
   voiceNotes,
   compact = false,
   onDeleteNote,
+  enableTrialUpgrades = false,
+  isLocked = false,
+  onRenameNote,
 }) => {
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState(0);
   const [durations, setDurations] = useState<Record<string, number>>({});
   const [missingId, setMissingId] = useState<string | null>(null);
+  const [playbackRate, setPlaybackRate] = useState<number>(1);
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState('');
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const activeUrlRef = useRef<string | null>(null);
   const t = getTranslations(language);
+  const tp = getTrialPackTranslations(language);
 
   const stopActiveAudio = () => {
     if (audioRef.current) {
@@ -75,6 +89,7 @@ export const VoiceNotePlayer: React.FC<VoiceNotePlayerProps> = ({
     const url = URL.createObjectURL(blob);
     activeUrlRef.current = url;
     const audio = new Audio(url);
+    audio.playbackRate = enableTrialUpgrades ? playbackRate : 1;
     audioRef.current = audio;
 
     audio.ontimeupdate = () => {
@@ -101,6 +116,24 @@ export const VoiceNotePlayer: React.FC<VoiceNotePlayerProps> = ({
       setMissingId(note.id);
     }
   };
+
+  const cycleSpeed = () => {
+    const idx = SPEED_OPTIONS.indexOf(playbackRate as (typeof SPEED_OPTIONS)[number]);
+    const next = SPEED_OPTIONS[(idx + 1) % SPEED_OPTIONS.length];
+    setPlaybackRate(next);
+    if (audioRef.current) {
+      audioRef.current.playbackRate = next;
+    }
+  };
+
+  if (enableTrialUpgrades && isLocked) {
+    return (
+      <div className="flex items-center gap-2.5 rounded-2xl border border-[#5A4E82]/25 bg-[#5A4E82]/[0.07] px-3.5 py-3 text-xs text-[#4F456F] dark:border-[#BEB0E8]/25 dark:bg-[#BEB0E8]/[0.1] dark:text-[#D5CBEF]">
+        <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span>{tp.biometric.voiceLockedMessage}</span>
+      </div>
+    );
+  }
 
   return (
     <div className={compact ? 'space-y-2' : 'space-y-2.5'}>
@@ -139,19 +172,49 @@ export const VoiceNotePlayer: React.FC<VoiceNotePlayerProps> = ({
             </button>
 
             <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="inline-flex items-center gap-1.5 font-medium text-[#1C2420] dark:text-[#F2F0E9] truncate">
-                  <Mic className="h-3.5 w-3.5 shrink-0 text-[#1F6A52] dark:text-[#7FD1B2]" aria-hidden="true" />
-                  <span className="truncate">
-                    {note.label || `${t.voice.voiceNoteLabel} ${idx + 1}`}
+              {enableTrialUpgrades && renamingId === note.id && onRenameNote ? (
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={renameDraft}
+                    onChange={(e) => setRenameDraft(e.target.value)}
+                    placeholder={tp.voice.renamePlaceholder}
+                    className="min-h-[30px] flex-1 rounded-lg border border-[#1C2420]/15 bg-white px-2 text-xs text-[#1C2420] focus:border-[#1F6A52] focus:outline-none dark:border-white/15 dark:bg-[#171D1A] dark:text-[#F2F0E9]"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        onRenameNote(note.id, renameDraft.trim());
+                        setRenamingId(null);
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onRenameNote(note.id, renameDraft.trim());
+                      setRenamingId(null);
+                    }}
+                    aria-label={tp.voice.saveName}
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#1F6A52] text-white dark:bg-[#7FD1B2] dark:text-[#111614]"
+                  >
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="inline-flex items-center gap-1.5 font-medium text-[#1C2420] dark:text-[#F2F0E9] truncate">
+                    <Mic className="h-3.5 w-3.5 shrink-0 text-[#1F6A52] dark:text-[#7FD1B2]" aria-hidden="true" />
+                    <span className="truncate">
+                      {note.label || `${t.voice.voiceNoteLabel} ${idx + 1}`}
+                    </span>
                   </span>
-                </span>
-                <span dir="ltr" className="shrink-0 tabular-nums text-[#5E6A63] dark:text-[#9CA7A1]">
-                  {isPlaying
-                    ? `${formatVoiceDuration(currentTime)} / ${formatVoiceDuration(totalDur)}`
-                    : formatVoiceDuration(totalDur)}
-                </span>
-              </div>
+                  <span dir="ltr" className="shrink-0 tabular-nums text-[#5E6A63] dark:text-[#9CA7A1]">
+                    {isPlaying
+                      ? `${formatVoiceDuration(currentTime)} / ${formatVoiceDuration(totalDur)}`
+                      : formatVoiceDuration(totalDur)}
+                  </span>
+                </div>
+              )}
 
               <div
                 aria-hidden="true"
@@ -169,6 +232,32 @@ export const VoiceNotePlayer: React.FC<VoiceNotePlayerProps> = ({
                 </p>
               )}
             </div>
+
+            {enableTrialUpgrades && (
+              <button
+                type="button"
+                onClick={cycleSpeed}
+                dir="ltr"
+                title={tp.voice.speedLabel}
+                className="flex min-h-[30px] shrink-0 items-center rounded-lg border border-[#1C2420]/12 px-2 text-[11px] font-semibold tabular-nums text-[#35403A] hover:bg-[#1C2420]/5 dark:border-white/12 dark:text-[#CBD3CE]"
+              >
+                {playbackRate}x
+              </button>
+            )}
+
+            {enableTrialUpgrades && onRenameNote && renamingId !== note.id && (
+              <button
+                type="button"
+                onClick={() => {
+                  setRenamingId(note.id);
+                  setRenameDraft(note.label ?? '');
+                }}
+                aria-label={tp.voice.renameNote}
+                className="flex min-h-[32px] min-w-[32px] shrink-0 items-center justify-center rounded-lg text-[#5E6A63] hover:bg-[#1C2420]/5 dark:text-[#9CA7A1] dark:hover:bg-white/5"
+              >
+                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
 
             {onDeleteNote && (
               <button

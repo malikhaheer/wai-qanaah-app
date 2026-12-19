@@ -261,6 +261,7 @@ public class WaiWidgetProvider extends AppWidgetProvider {
                 JSONObject item = all.optJSONObject(i);
                 if (item == null) continue;
                 if (!item.optBoolean("includeInWidget", true)) continue;
+                if (item.optBoolean("isPrivate", false) && !item.optBoolean("includeInWidget", false)) continue;
                 String cat = item.optString("category", "tadabbur");
                 if (!enabled.isEmpty() && !enabled.contains(cat)) continue;
 

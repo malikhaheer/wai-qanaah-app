@@ -2,10 +2,12 @@ import React, { useEffect } from 'react';
 import {
   BookOpen,
   BookOpenCheck,
+  CalendarDays,
   Clock,
   Compass,
   Heart,
   Languages,
+  Lock,
   Moon,
   MoonStar,
   PenLine,
@@ -38,11 +40,15 @@ interface SideMenuDrawerProps {
   activeTab: AppTab;
   widgetEnabled: boolean;
   entries: JournalEntry[];
+  isPrivacyUnlocked: boolean;
+  hasPrivacyPin: boolean;
   worshipSummary: {
     todayZikrTotal: number;
     todayNamazDone: number;
     isFridayKahfDone: boolean;
     inKahfWindow: boolean;
+    hijriShort?: string;
+    nextPrayerLabel?: string;
   };
   ambient: {
     isPlaying: boolean;
@@ -54,7 +60,7 @@ interface SideMenuDrawerProps {
   onSelectTab: (tab: AppTab) => void;
   onOpenWorshipSection: (section: WorshipSection) => void;
   onOpenComposerCategory: (category: EntryCategory) => void;
-  onBrowseJournalFilter: (filter: EntryCategory | 'all' | 'favorites') => void;
+  onBrowseJournalFilter: (filter: EntryCategory | 'all' | 'favorites' | 'private') => void;
   onToggleWidgetEnabled: () => void;
   onToggleTheme: () => void;
   onToggleLanguage: () => void;
@@ -67,6 +73,8 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
   activeTab,
   widgetEnabled,
   entries,
+  isPrivacyUnlocked,
+  hasPrivacyPin,
   worshipSummary,
   ambient,
   onClose,
@@ -92,7 +100,11 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  const favoriteCount = entries.filter((e) => e.isFavorite).length;
+  const visibleEntries = isPrivacyUnlocked
+    ? entries
+    : entries.filter((e) => !e.isPrivate);
+  const privateCount = entries.filter((e) => e.isPrivate).length;
+  const favoriteCount = visibleEntries.filter((e) => e.isFavorite).length;
   const activeBuiltinSound = BUILTIN_AMBIENT_OPTIONS.find(
     (opt) => opt.id === ambient.sound
   );
@@ -115,7 +127,7 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
       id: 'journal',
       label: t.nav.journal,
       Icon: BookOpen,
-      meta: String(entries.length),
+      meta: String(visibleEntries.length),
     },
     { id: 'schedule', label: t.nav.schedule, Icon: Clock },
     { id: 'settings', label: t.nav.settings, Icon: Settings },
@@ -278,6 +290,42 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
                     <button
                       type="button"
                       onClick={() => {
+                        onOpenWorshipSection('adhkar');
+                        onClose();
+                      }}
+                      className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl bg-[#1E6E68]/[0.07] px-3 py-2 text-start text-sm font-medium text-[#1C2420] transition-colors hover:bg-[#1E6E68]/[0.12] dark:bg-[#7AD4CC]/[0.10] dark:text-[#F2F0E9] dark:hover:bg-[#7AD4CC]/[0.16]"
+                    >
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <Sparkles className="h-4 w-4 shrink-0 text-[#1E6E68] dark:text-[#7AD4CC]" aria-hidden="true" />
+                        <span className="truncate">{isUrdu ? 'مسنون اذکار' : 'Adhkar'}</span>
+                      </span>
+                      <span className="shrink-0 text-xs font-medium text-[#1E6E68] dark:text-[#7AD4CC]">
+                        {isUrdu ? 'صبح و شام' : 'Daily'}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onOpenWorshipSection('prayer');
+                        onClose();
+                      }}
+                      className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl bg-[#1F6A52]/[0.06] px-3 py-2 text-start text-sm font-medium text-[#1C2420] transition-colors hover:bg-[#1F6A52]/[0.11] dark:bg-[#7FD1B2]/[0.08] dark:text-[#F2F0E9] dark:hover:bg-[#7FD1B2]/[0.14]"
+                    >
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <Compass className="h-4 w-4 shrink-0 text-[#1F6A52] dark:text-[#7FD1B2]" aria-hidden="true" />
+                        <span className="truncate">{isUrdu ? 'اوقاتِ نماز و قبلہ' : 'Prayer & Qibla'}</span>
+                      </span>
+                      {worshipSummary.nextPrayerLabel && (
+                        <span className="shrink-0 text-xs font-medium tabular-nums text-[#1F6A52] dark:text-[#7FD1B2]">
+                          {worshipSummary.nextPrayerLabel}
+                        </span>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
                         onOpenWorshipSection('kahf');
                         onClose();
                       }}
@@ -294,6 +342,25 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
                             ? t.worship.todayRemaining
                             : t.worship.todayTapToOpen}
                       </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onOpenWorshipSection('calendar');
+                        onClose();
+                      }}
+                      className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl bg-[#2D5D88]/[0.06] px-3 py-2 text-start text-sm font-medium text-[#1C2420] transition-colors hover:bg-[#2D5D88]/[0.11] dark:bg-[#8DC0EC]/[0.08] dark:text-[#F2F0E9] dark:hover:bg-[#8DC0EC]/[0.14]"
+                    >
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <CalendarDays className="h-4 w-4 shrink-0 text-[#2D5D88] dark:text-[#8DC0EC]" aria-hidden="true" />
+                        <span className="truncate">{isUrdu ? 'ہجری کیلنڈر' : 'Hijri Calendar'}</span>
+                      </span>
+                      {worshipSummary.hijriShort && (
+                        <span className="shrink-0 text-xs font-medium text-[#2D5D88] dark:text-[#8DC0EC]">
+                          {worshipSummary.hijriShort}
+                        </span>
+                      )}
                     </button>
                   </div>
                 </section>
@@ -366,7 +433,7 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
                     >
                       <span className="truncate">{t.journal.all}</span>
                       <span className="shrink-0 text-xs tabular-nums text-[#647069] dark:text-[#9AA69F]">
-                        {entries.length}
+                        {visibleEntries.length}
                       </span>
                     </button>
 
@@ -387,8 +454,25 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
                       </span>
                     </button>
 
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onBrowseJournalFilter('private');
+                        onClose();
+                      }}
+                      className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-start text-sm text-[#35403A] transition-colors hover:bg-[#1C2420]/[0.04] dark:text-[#CBD3CE] dark:hover:bg-white/[0.04]"
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        <Lock className="h-3.5 w-3.5 shrink-0 text-[#5A4E82] dark:text-[#BEB0E8]" aria-hidden="true" />
+                        <span className="truncate">{t.privacy.filterPrivate}</span>
+                      </span>
+                      <span className="shrink-0 text-xs tabular-nums text-[#647069] dark:text-[#9AA69F]">
+                        {isPrivacyUnlocked || !hasPrivacyPin ? privateCount : '•'}
+                      </span>
+                    </button>
+
                     {CATEGORY_LIST.map((cat) => {
-                      const count = entries.filter((e) => e.category === cat.id).length;
+                      const count = visibleEntries.filter((e) => e.category === cat.id).length;
                       return (
                         <button
                           key={cat.id}

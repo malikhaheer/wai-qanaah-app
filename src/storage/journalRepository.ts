@@ -22,6 +22,12 @@ export const DEFAULT_SETTINGS: AppSettings = {
     volume: 0.35,
     customTrackName: undefined,
   },
+  privacy: {
+    pinHash: null,
+    pinSalt: null,
+    showPrivateOnWidget: true,
+    autoLockOnHide: true,
+  },
 };
 
 export function createStarterEntries(): JournalEntry[] {
@@ -40,7 +46,8 @@ export interface JournalRepository {
     entries: JournalEntry[],
     settings: AppSettings,
     worship?: WorshipState,
-    voiceNoteBlobs?: Record<string, { mimeType: string; base64: string }>
+    voiceNoteBlobs?: Record<string, { mimeType: string; base64: string }>,
+    photoBlobs?: Record<string, { mimeType: string; base64: string }>
   ): JournalBackupPayload;
   parseBackup(rawJson: string): JournalBackupPayload;
 }
@@ -143,6 +150,26 @@ class LocalStorageJournalRepository implements JournalRepository {
               ? parsed.ambient.customTrackName
               : undefined,
         },
+        privacy: {
+          pinHash:
+            typeof parsed.privacy?.pinHash === 'string' &&
+            parsed.privacy.pinHash.length > 0
+              ? parsed.privacy.pinHash
+              : null,
+          pinSalt:
+            typeof parsed.privacy?.pinSalt === 'string' &&
+            parsed.privacy.pinSalt.length > 0
+              ? parsed.privacy.pinSalt
+              : null,
+          showPrivateOnWidget:
+            typeof parsed.privacy?.showPrivateOnWidget === 'boolean'
+              ? parsed.privacy.showPrivateOnWidget
+              : true,
+          autoLockOnHide:
+            typeof parsed.privacy?.autoLockOnHide === 'boolean'
+              ? parsed.privacy.autoLockOnHide
+              : true,
+        },
       };
     } catch {
       return DEFAULT_SETTINGS;
@@ -161,7 +188,8 @@ class LocalStorageJournalRepository implements JournalRepository {
     entries: JournalEntry[],
     settings: AppSettings,
     worship?: WorshipState,
-    voiceNoteBlobs?: Record<string, { mimeType: string; base64: string }>
+    voiceNoteBlobs?: Record<string, { mimeType: string; base64: string }>,
+    photoBlobs?: Record<string, { mimeType: string; base64: string }>
   ): JournalBackupPayload {
     return {
       schemaVersion: SCHEMA_VERSION,
@@ -172,6 +200,9 @@ class LocalStorageJournalRepository implements JournalRepository {
       ...(worship ? { worship } : {}),
       ...(voiceNoteBlobs && Object.keys(voiceNoteBlobs).length > 0
         ? { voiceNoteBlobs }
+        : {}),
+      ...(photoBlobs && Object.keys(photoBlobs).length > 0
+        ? { photoBlobs }
         : {}),
     };
   }
@@ -197,6 +228,9 @@ class LocalStorageJournalRepository implements JournalRepository {
         : {}),
       ...(parsed.voiceNoteBlobs && typeof parsed.voiceNoteBlobs === 'object'
         ? { voiceNoteBlobs: parsed.voiceNoteBlobs }
+        : {}),
+      ...(parsed.photoBlobs && typeof parsed.photoBlobs === 'object'
+        ? { photoBlobs: parsed.photoBlobs }
         : {}),
     };
   }

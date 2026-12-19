@@ -264,6 +264,54 @@ export interface UITranslations {
     dictationGenericError: string;
     dictationBrowserNote: string;
   };
+  privacy: {
+    label: string;
+    filterPrivate: string;
+    markPrivate: string;
+    markPrivateHintOnWidget: string;
+    markPrivateHintHidden: string;
+    masterHiddenFromWidgetHint: string;
+    unlockBtn: string;
+    lockBtn: string;
+    lockedCardTitle: string;
+    lockedCardDescPin: string;
+    lockedCardDescNoPin: string;
+    emptyPrivateTitle: string;
+    emptyPrivateDesc: string;
+    hiddenCountNote: string;
+    settingsHeading: string;
+    settingsDesc: string;
+    pinStatusSet: string;
+    pinStatusNotSet: string;
+    setPinBtn: string;
+    changePinBtn: string;
+    removePinBtn: string;
+    widgetSwitchLabel: string;
+    widgetSwitchDesc: string;
+    autoLockLabel: string;
+    autoLockDesc: string;
+    modalUnlockTitle: string;
+    modalUnlockDesc: string;
+    modalSetupTitle: string;
+    modalSetupDesc: string;
+    modalChangeTitle: string;
+    modalChangeDesc: string;
+    modalRemoveTitle: string;
+    modalRemoveDesc: string;
+    currentPinLabel: string;
+    newPinLabel: string;
+    confirmPinLabel: string;
+    pinPlaceholder: string;
+    pinErrorFormat: string;
+    pinErrorMismatch: string;
+    pinErrorWrong: string;
+    pinSavedNotice: string;
+    pinRemovedNotice: string;
+    privateInWidgetNote: string;
+    privateLockedWidgetMask: string;
+    privateLockedWidgetBody: string;
+    privateLockedPdfNote: string;
+  };
   worship: {
     heading: string;
     subheading: string;
@@ -628,6 +676,54 @@ const EN_TRANSLATIONS: UITranslations = {
     dictationNetworkError: 'Speech recognition needs a network connection or offline speech pack.',
     dictationGenericError: 'Could not continue listening. Please tap Live Voice Writing again.',
     dictationBrowserNote: 'Tip: Live voice-to-text works in Chrome, Edge, and Android phones with Speech Services.',
+  },
+  privacy: {
+    label: 'Private',
+    filterPrivate: 'Private',
+    markPrivate: 'Keep private (hide from others)',
+    markPrivateHintOnWidget: 'Hidden in Journal & search until unlocked, but allowed on your rotating widget.',
+    markPrivateHintHidden: 'Hidden from Journal, Recent, Search, PDF export, and widget rotation.',
+    masterHiddenFromWidgetHint: 'All private entries are currently paused from widgets in Settings.',
+    unlockBtn: 'Unlock Private',
+    lockBtn: 'Lock Private',
+    lockedCardTitle: 'Private Reflections Are Locked',
+    lockedCardDescPin: 'Enter your Privacy PIN to view private reflections across all categories.',
+    lockedCardDescNoPin: 'Tap below to reveal your private reflections. Set an optional PIN in Settings for stronger protection.',
+    emptyPrivateTitle: 'No private reflections yet',
+    emptyPrivateDesc: 'Mark any reflection, lesson, du‘a, or slip as private when writing or editing.',
+    hiddenCountNote: 'private hidden',
+    settingsHeading: 'Privacy & Private Reflections',
+    settingsDesc: 'Keep sensitive reflections, lessons, slips, or du‘a hidden from others across all 7 categories, with an optional local PIN lock and widget control.',
+    pinStatusSet: 'Privacy PIN lock is active',
+    pinStatusNotSet: 'No Privacy PIN set yet (optional)',
+    setPinBtn: 'Set Privacy PIN',
+    changePinBtn: 'Change PIN',
+    removePinBtn: 'Remove PIN',
+    widgetSwitchLabel: 'Allow private entries on widget',
+    widgetSwitchDesc: 'When turned on, only the private entries you explicitly mark "Include in widget" can appear. Turn off to hide all private entries from both in-app and home screen widgets instantly.',
+    autoLockLabel: 'Auto-lock when leaving app',
+    autoLockDesc: 'Automatically re-lock private reflections whenever you switch apps or lock your screen.',
+    modalUnlockTitle: 'Unlock Private Reflections',
+    modalUnlockDesc: 'Enter your 4–6 digit Privacy PIN to view hidden entries.',
+    modalSetupTitle: 'Set Privacy PIN',
+    modalSetupDesc: 'Choose a 4–6 digit PIN to lock your private reflections on this device.',
+    modalChangeTitle: 'Change Privacy PIN',
+    modalChangeDesc: 'Verify your current PIN and choose a new 4–6 digit PIN.',
+    modalRemoveTitle: 'Remove Privacy PIN',
+    modalRemoveDesc: 'Enter your current PIN to disable the lock requirement.',
+    currentPinLabel: 'Current PIN',
+    newPinLabel: 'New PIN (4–6 digits)',
+    confirmPinLabel: 'Confirm PIN',
+    pinPlaceholder: '••••',
+    pinErrorFormat: 'Please enter a 4 to 6 digit number.',
+    pinErrorMismatch: 'The new PIN entries do not match.',
+    pinErrorWrong: 'Incorrect PIN. Please try again.',
+    pinSavedNotice: 'Privacy PIN saved on this device.',
+    pinRemovedNotice: 'Privacy PIN removed.',
+    privateInWidgetNote: 'Private reflection',
+    privateLockedWidgetMask: 'Private Reflection',
+    privateLockedWidgetBody: 'Locked from view — unlock in Journal to read or change widget privacy.',
+    privateLockedPdfNote: 'Private reflections stay excluded from PDF export while locked.',
   },
   offlineBanner: 'Offline mode — your journal stays saved locally on this device.',
   windows: {
@@ -1062,6 +1158,54 @@ const UR_TRANSLATIONS: UITranslations = {
     dictationNetworkError: 'آواز سے تحریر کے لیے انٹرنیٹ یا آف لائن لینگویج پیک درکار ہے۔',
     dictationGenericError: 'آواز سننے میں رکاوٹ آئی۔ براہِ کرم دوبارہ شروع کریں۔',
     dictationBrowserNote: 'مشورہ: بول کر لکھنے کی سہولت کروم اور اینڈرائیڈ فون کی اسپیچ سروس کے ساتھ کام کرتی ہے۔',
+  },
+  privacy: {
+    label: 'نجی',
+    filterPrivate: 'نجی تحریریں',
+    markPrivate: 'نجی رکھیں (دوسروں سے چھپائیں)',
+    markPrivateHintOnWidget: 'ڈائری اور تلاش میں لاک کھلنے تک چھپی رہے گی، مگر وِجٹ پر دکھانے کی اجازت ہے',
+    markPrivateHintHidden: 'ڈائری، حالیہ تحریروں، تلاش، پی ڈی ایف اور وِجٹ سب سے محفوظ طور پر چھپی رہے گی۔',
+    masterHiddenFromWidgetHint: 'ترتیبات سے اس وقت تمام نجی تحریریں وِجٹ پر بند ہیں۔',
+    unlockBtn: 'نجی تحریریں کھولیں',
+    lockBtn: 'دوبارہ لاک کریں',
+    lockedCardTitle: 'نجی تحریریں محفوظ اور مقفل ہیں',
+    lockedCardDescPin: 'تمام گوشوں کی نجی تحریریں دیکھنے کے لیے اپنا پرائیویسی پِن درج کریں۔',
+    lockedCardDescNoPin: 'نجی تحریریں دیکھنے کے لیے نیچے ٹیپ کریں۔ مضبوط تحفظ کے لیے ترتیبات میں اختیاری پِن مقرر کریں۔',
+    emptyPrivateTitle: 'ابھی کوئی نجی تحریر نہیں',
+    emptyPrivateDesc: 'تحریر لکھتے یا ترمیم کرتے وقت کسی بھی سبق، دعا یا لغزش کو نجی نشان زد کر سکتے ہیں۔',
+    hiddenCountNote: 'نجی تحریریں پوشیدہ',
+    settingsHeading: 'رازداری اور نجی تحریریں',
+    settingsDesc: 'ساتوں گوشوں کی حساس تحریروں، اسباق، لغزشوں اور دعاؤں کو دوسروں سے چھپائیں اور خود طے کریں کہ کون سی نجی تحریر وِجٹ پر نظر آئے یا نہ آئے۔',
+    pinStatusSet: 'پرائیویسی پِن لاک فعال ہے',
+    pinStatusNotSet: 'ابھی کوئی پرائیویسی پِن مقرر نہیں (اختیاری)',
+    setPinBtn: 'پرائیویسی پِن مقرر کریں',
+    changePinBtn: 'پِن تبدیل کریں',
+    removePinBtn: 'پِن ہٹائیں',
+    widgetSwitchLabel: 'نجی تحریروں کو وِجٹ پر دکھانے کی اجازت',
+    widgetSwitchDesc: 'جب آن ہو تو صرف وہی نجی تحریریں وِجٹ پر آئیں گی جن پر آپ نے خود "وِجٹ میں شامل کریں" منتخب کیا ہو۔ بند کرنے سے ایپ اور ہوم اسکرین وِجٹ دونوں سے تمام نجی تحریریں فوراً چھپ جائیں گی۔',
+    autoLockLabel: 'ایپ بند یا پسِ منظر میں جانے پر خودکار لاک',
+    autoLockDesc: 'ایپ سے باہر نکلنے یا اسکرین بند کرنے پر نجی تحریریں خودبخود دوبارہ لاک ہو جائیں گی۔',
+    modalUnlockTitle: 'نجی تحریریں کھولیں',
+    modalUnlockDesc: 'چھپی ہوئی تحریریں دیکھنے کے لیے اپنا ۴ تا ۶ ہندسوں کا پِن درج کریں۔',
+    modalSetupTitle: 'پرائیویسی پِن مقرر کریں',
+    modalSetupDesc: 'اس ڈیوائس پر نجی تحریریں محفوظ کرنے کے لیے ۴ تا ۶ ہندسوں کا پِن منتخب کریں۔',
+    modalChangeTitle: 'پرائیویسی پِن تبدیل کریں',
+    modalChangeDesc: 'موجودہ پِن کی تصدیق کریں اور نیا ۴ تا ۶ ہندسوں کا پِن مقرر کریں۔',
+    modalRemoveTitle: 'پرائیویسی پِن ہٹائیں',
+    modalRemoveDesc: 'پِن لاک ختم کرنے کے لیے اپنا موجودہ پِن درج کریں۔',
+    currentPinLabel: 'موجودہ پِن',
+    newPinLabel: 'نیا پِن (۴ تا ۶ ہندسے)',
+    confirmPinLabel: 'نئے پِن کی تصدیق',
+    pinPlaceholder: '••••',
+    pinErrorFormat: 'براہِ کرم ۴ تا ۶ ہندسوں پر مشتمل نمبر درج کریں۔',
+    pinErrorMismatch: 'دونوں نئے پِن ایک جیسے نہیں ہیں۔',
+    pinErrorWrong: 'پِن درست نہیں۔ براہِ کرم دوبارہ کوشش کریں۔',
+    pinSavedNotice: 'پرائیویسی پِن اس ڈیوائس پر محفوظ کر دیا گیا ہے۔',
+    pinRemovedNotice: 'پرائیویسی پِن ہٹا دیا گیا ہے۔',
+    privateInWidgetNote: 'نجی تحریر',
+    privateLockedWidgetMask: 'نجی تحریر',
+    privateLockedWidgetBody: 'دوسروں کی نظر سے محفوظ — پڑھنے کے لیے ڈائری میں لاک کھولیں۔',
+    privateLockedPdfNote: 'لاک ہونے کی صورت میں نجی تحریریں پی ڈی ایف میں شامل نہیں ہوتیں۔',
   },
   offlineBanner: 'آف لائن موڈ — آپ کی تمام تحریریں آپ کے فون پر محفوظ ہیں۔',
   windows: {

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
   BellOff,
@@ -16,6 +16,7 @@ import {
   Undo2,
   X,
 } from 'lucide-react';
+import { MotionConfig, motion } from 'motion/react';
 import { getTranslations } from '../i18n/translations';
 import {
   countCompletedPrayers,
@@ -25,6 +26,13 @@ import {
   isSurahKahfWindow,
   PRAYER_ORDER,
 } from '../storage/worshipRepository';
+import { AdhkarPanel } from '../trialPack/AdhkarPanel';
+import { DEFAULT_TRIAL_PACK_SETTINGS, TrialPackSettings } from '../trialPack/packConfig';
+import { PrayerQiblaPanel } from '../trialPack/PrayerQiblaPanel';
+import { SurahKahfReader } from '../trialPack/SurahKahfReader';
+import { getTrialPackTranslations } from '../trialPack/trialPackTranslations';
+import { KahfAyah } from '../trialPack/trialPackTypes';
+import { WorshipCalendarPanel } from '../trialPack/WorshipCalendarPanel';
 import {
   AppLanguage,
   PrayerId,
@@ -39,13 +47,26 @@ import {
   sendNativeTestNotification,
 } from '../utils/nativeWidgetBridge';
 
-export type WorshipSection = 'zikr' | 'namaz' | 'kahf';
+export type WorshipSection =
+  | 'zikr'
+  | 'adhkar'
+  | 'namaz'
+  | 'prayer'
+  | 'kahf'
+  | 'calendar';
 
 interface WorshipViewProps {
   language: AppLanguage;
   worship: WorshipState;
   initialSection?: WorshipSection;
+  now?: Date;
+  companionSettings?: TrialPackSettings;
   onUpdateWorship: (updater: (prev: WorshipState) => WorshipState) => void;
+  onUpdateCompanionSettings?: (
+    updater: (prev: TrialPackSettings) => TrialPackSettings
+  ) => void;
+  onSaveAyahToTadabbur?: (ayah: KahfAyah) => void;
+  onOpenMuhasabah?: () => void;
 }
 
 const PRAYER_ACCENTS: Record<
@@ -83,7 +104,12 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
   language,
   worship,
   initialSection = 'zikr',
+  now: nowProp,
+  companionSettings = DEFAULT_TRIAL_PACK_SETTINGS,
   onUpdateWorship,
+  onUpdateCompanionSettings,
+  onSaveAyahToTadabbur,
+  onOpenMuhasabah,
 }) => {
   const [section, setSection] = useState<WorshipSection>(initialSection);
   const [selectedDateKey, setSelectedDateKey] = useState<string>(() =>
@@ -101,6 +127,10 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
   const [undoStacks, setUndoStacks] = useState<Record<string, number[]>>({});
   const [notifStatus, setNotifStatus] = useState<NativeNotifStatus>('unsupported');
   const [testSentFeedback, setTestSentFeedback] = useState(false);
+  const [zikrBurstKey, setZikrBurstKey] = useState(0);
+  const [namazBurstKey, setNamazBurstKey] = useState(0);
+  const prevZikrCompletionRef = useRef<{ id: string; reached: boolean } | null>(null);
+  const prevNamazFullRef = useRef<{ dateKey: string; full: boolean } | null>(null);
 
   useEffect(() => {
     setSection(initialSection);
@@ -117,9 +147,10 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
   }, []);
 
   const t = getTranslations(language);
+  const tp = getTrialPackTranslations(language);
   const isUrdu = language === 'ur';
   const todayKey = getLocalDateKey();
-  const now = new Date();
+  const now = nowProp ?? new Date();
   const inKahfWindow = isSurahKahfWindow(now);
   const fridayKey = getFridayKeyForDate(now);
   const isKahfDoneThisFriday = worship.kahf.completedFridays.includes(fridayKey);
@@ -483,7 +514,34 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
   const ringOffset = ringCircumference * (1 - progressRatio);
   const targetReached = activeZikr ? activeZikr.count >= activeZikr.target : false;
 
+  const namazRatio = Math.min(1, completedCount / 5);
+  const namazRingRadius = 52;
+  const namazRingCircumference = 2 * Math.PI * namazRingRadius;
+  const namazRingOffset = namazRingCircumference * (1 - namazRatio);
+  const namazAllCompleted = completedCount === 5;
+  const namazInnerRadius = 39;
+  const namazInnerCircumference = 2 * Math.PI * namazInnerRadius;
+  const namazSegmentLength = namazInnerCircumference / 5 - 8;
+
+  useEffect(() => {
+    if (!activeZikr) return;
+    const prev = prevZikrCompletionRef.current;
+    if (prev && prev.id === activeZikr.id && !prev.reached && targetReached) {
+      setZikrBurstKey((k) => k + 1);
+    }
+    prevZikrCompletionRef.current = { id: activeZikr.id, reached: targetReached };
+  }, [activeZikr, targetReached]);
+
+  useEffect(() => {
+    const prev = prevNamazFullRef.current;
+    if (prev && prev.dateKey === selectedDateKey && !prev.full && namazAllCompleted) {
+      setNamazBurstKey((k) => k + 1);
+    }
+    prevNamazFullRef.current = { dateKey: selectedDateKey, full: namazAllCompleted };
+  }, [selectedDateKey, namazAllCompleted]);
+
   return (
+    <MotionConfig reducedMotion="user">
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#1C2420] dark:text-[#F2F0E9]">
@@ -517,12 +575,15 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
       )}
 
       {/* Section Segmented Control */}
-      <div className="inline-flex flex-wrap items-center gap-1.5 rounded-2xl border border-[#1C2420]/10 bg-[#FCFBF8] p-1.5 dark:border-white/10 dark:bg-[#171D1A]">
+      <div className="flex max-w-full items-center gap-1.5 overflow-x-auto rounded-2xl border border-[#1C2420]/10 bg-[#FCFBF8] p-1.5 dark:border-white/10 dark:bg-[#171D1A]">
         {(
           [
             { id: 'zikr', label: t.worship.tabZikr },
+            { id: 'adhkar', label: tp.hubTabs.adhkar },
             { id: 'namaz', label: t.worship.tabNamaz },
+            { id: 'prayer', label: tp.hubTabs.prayer },
             { id: 'kahf', label: t.worship.tabKahf },
+            { id: 'calendar', label: tp.hubTabs.calendar },
           ] as Array<{ id: WorshipSection; label: string }>
         ).map((tab) => {
           const active = section === tab.id;
@@ -531,13 +592,15 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
               key={tab.id}
               type="button"
               onClick={() => setSection(tab.id)}
-              className={`min-h-[40px] rounded-xl px-4 py-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
+              className={`min-h-[40px] shrink-0 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
                 active
                   ? tab.id === 'kahf'
                     ? 'bg-[#B37D2E] text-white dark:bg-[#E7BE74] dark:text-[#161C19]'
-                    : tab.id === 'namaz'
+                    : tab.id === 'namaz' || tab.id === 'calendar'
                       ? 'bg-[#2D5D88] text-white dark:bg-[#8DC0EC] dark:text-[#161C19]'
-                      : 'bg-[#1F6A52] text-white dark:bg-[#7FD1B2] dark:text-[#161C19]'
+                      : tab.id === 'adhkar'
+                        ? 'bg-[#1E6E68] text-white dark:bg-[#7AD4CC] dark:text-[#161C19]'
+                        : 'bg-[#1F6A52] text-white dark:bg-[#7FD1B2] dark:text-[#161C19]'
                   : 'text-[#4F5A54] hover:bg-[#1C2420]/5 dark:text-[#AAB5AE] dark:hover:bg-white/5'
               }`}
             >
@@ -546,6 +609,35 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
           );
         })}
       </div>
+
+      {/* SECTION: MORNING & EVENING ADHKAR */}
+      {section === 'adhkar' && onUpdateCompanionSettings && (
+        <AdhkarPanel
+          language={language}
+          packSettings={companionSettings}
+          onUpdatePackSettings={onUpdateCompanionSettings}
+        />
+      )}
+
+      {/* SECTION: LOCAL PRAYER TIMES & QIBLA */}
+      {section === 'prayer' && onUpdateCompanionSettings && (
+        <PrayerQiblaPanel
+          language={language}
+          now={now}
+          packSettings={companionSettings}
+          onUpdatePackSettings={onUpdateCompanionSettings}
+        />
+      )}
+
+      {/* SECTION: HIJRI WORSHIP CALENDAR */}
+      {section === 'calendar' && onUpdateCompanionSettings && (
+        <WorshipCalendarPanel
+          language={language}
+          worship={worship}
+          packSettings={companionSettings}
+          onUpdatePackSettings={onUpdateCompanionSettings}
+        />
+      )}
 
       {/* SECTION 1: ZIKR COUNTER & REMINDER */}
       {section === 'zikr' && activeZikr && (
@@ -710,7 +802,7 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
                 {isUrdu ? activeZikr.meaningUr : activeZikr.meaningEn}
               </p>
 
-              {/* Tactile SVG Progress Tap Ring */}
+              {/* Tactile Animated SVG Progress Tap Ring */}
               <button
                 type="button"
                 onClick={handleTapZikr}
@@ -721,9 +813,45 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
                   width="196"
                   height="196"
                   viewBox="0 0 196 196"
-                  className="-rotate-90"
+                  className="-rotate-90 overflow-visible"
                   aria-hidden="true"
                 >
+                  <defs>
+                    <linearGradient id="wq-zikr-arc-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop
+                        offset="0%"
+                        stopColor="currentColor"
+                        className={
+                          targetReached
+                            ? 'text-[#B37D2E] dark:text-[#E7BE74]'
+                            : 'text-[#1F6A52] dark:text-[#7FD1B2]'
+                        }
+                      />
+                      <stop
+                        offset="100%"
+                        stopColor="currentColor"
+                        className={
+                          targetReached
+                            ? 'text-[#D69B3E] dark:text-[#F4D598]'
+                            : 'text-[#2B8C70] dark:text-[#A1E6CD]'
+                        }
+                      />
+                    </linearGradient>
+                  </defs>
+
+                  {/* Subtle inner tasbih cadence ring */}
+                  <circle
+                    cx="98"
+                    cy="98"
+                    r={ringRadius - 12}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.25"
+                    strokeDasharray="2.5 5.5"
+                    className="text-[#1C2420]/12 dark:text-white/12"
+                  />
+
+                  {/* Base track */}
                   <circle
                     cx="98"
                     cy="98"
@@ -733,28 +861,80 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
                     strokeWidth="9"
                     className="text-[#1C2420]/10 dark:text-white/10"
                   />
-                  <circle
+
+                  {/* Smooth animated completion arc */}
+                  <motion.circle
+                    key={activeZikr.id}
                     cx="98"
                     cy="98"
                     r={ringRadius}
                     fill="none"
-                    stroke="currentColor"
+                    stroke="url(#wq-zikr-arc-grad)"
                     strokeWidth="9"
                     strokeLinecap="round"
                     strokeDasharray={ringCircumference}
-                    strokeDashoffset={ringOffset}
-                    className={`transition-[stroke-dashoffset] duration-150 ${
-                      targetReached
-                        ? 'text-[#B37D2E] dark:text-[#E7BE74]'
-                        : 'text-[#1F6A52] dark:text-[#7FD1B2]'
-                    }`}
+                    initial={{ strokeDashoffset: ringCircumference }}
+                    animate={{ strokeDashoffset: ringOffset }}
+                    transition={{
+                      duration: 0.55,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
                   />
+
+                  {/* Smooth leading bead orb tracking arc progress */}
+                  {progressRatio > 0 && progressRatio < 1 && (
+                    <motion.g
+                      key={`orb-${activeZikr.id}`}
+                      initial={{ rotate: 0 }}
+                      animate={{ rotate: progressRatio * 360 }}
+                      transition={{
+                        duration: 0.55,
+                        ease: [0.22, 1, 0.36, 1],
+                      }}
+                      style={{ transformOrigin: '98px 98px' }}
+                    >
+                      <circle
+                        cx={98 + ringRadius}
+                        cy="98"
+                        r="4.5"
+                        className="fill-[#FCFBF8] stroke-[#1F6A52] dark:fill-[#171D1A] dark:stroke-[#7FD1B2]"
+                        strokeWidth="2.5"
+                      />
+                    </motion.g>
+                  )}
+
+                  {/* One-shot soft completion ripple when target is reached */}
+                  {zikrBurstKey > 0 && (
+                    <motion.circle
+                      key={`zikr-burst-${zikrBurstKey}`}
+                      cx="98"
+                      cy="98"
+                      r={ringRadius}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="3.5"
+                      className="text-[#B37D2E] dark:text-[#E7BE74]"
+                      initial={{ scale: 1, opacity: 0.65 }}
+                      animate={{ scale: 1.13, opacity: 0 }}
+                      transition={{
+                        duration: 0.85,
+                        ease: [0.22, 1, 0.36, 1],
+                      }}
+                      style={{ transformOrigin: '98px 98px' }}
+                    />
+                  )}
                 </svg>
 
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-4xl font-semibold tracking-tight tabular-nums text-[#1C2420] dark:text-[#F4F2EC]">
+                  <motion.span
+                    key={activeZikr.count}
+                    initial={{ scale: 1.06 }}
+                    animate={{ scale: 1 }}
+                    transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                    className="text-4xl font-semibold tracking-tight tabular-nums text-[#1C2420] dark:text-[#F4F2EC]"
+                  >
                     {activeZikr.count}
-                  </span>
+                  </motion.span>
                   <span className="mt-1 text-xs font-medium tabular-nums text-[#5E6A63] dark:text-[#9CA7A1]">
                     {t.worship.zikrTargetLabel}: {activeZikr.target}
                   </span>
@@ -1101,21 +1281,183 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
               </div>
             </div>
 
-            {/* Progress Bar */}
-            <div className="mt-5">
-              <div className="flex items-center justify-between text-xs font-medium">
-                <span className="text-[#5E6A63] dark:text-[#9CA7A1]">
-                  {t.worship.namazFardProgress}
-                </span>
-                <span className="tabular-nums font-semibold text-[#1F6A52] dark:text-[#7FD1B2]">
-                  {completedCount} / 5
-                </span>
+            {/* Smooth Daily Namaz Circular Completion Ring */}
+            <div className="mt-5 flex flex-col items-center gap-5 border-t border-[#1C2420]/8 pt-5 sm:flex-row sm:items-center sm:gap-6 dark:border-white/8">
+              <div className="relative flex h-[132px] w-[132px] shrink-0 items-center justify-center">
+                <svg
+                  width="132"
+                  height="132"
+                  viewBox="0 0 132 132"
+                  className="-rotate-90 overflow-visible"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <linearGradient id="wq-namaz-arc-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop
+                        offset="0%"
+                        stopColor="currentColor"
+                        className={
+                          namazAllCompleted
+                            ? 'text-[#1F6A52] dark:text-[#7FD1B2]'
+                            : 'text-[#2D5D88] dark:text-[#8DC0EC]'
+                        }
+                      />
+                      <stop
+                        offset="100%"
+                        stopColor="currentColor"
+                        className={
+                          namazAllCompleted
+                            ? 'text-[#B37D2E] dark:text-[#E7BE74]'
+                            : 'text-[#1F6A52] dark:text-[#7FD1B2]'
+                        }
+                      />
+                    </linearGradient>
+                  </defs>
+
+                  {/* 5 inner orbital segments matching Fajr, Dhuhr, Asr, Maghrib, Isha */}
+                  {PRAYER_ORDER.map((prayerId, index) => {
+                    const offered = (activeNamazRecord.prayers[prayerId] ?? 'none') !== 'none';
+                    const accentText = PRAYER_ACCENTS[prayerId].text;
+                    return (
+                      <motion.circle
+                        key={prayerId}
+                        cx="66"
+                        cy="66"
+                        r={namazInnerRadius}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeLinecap="round"
+                        strokeDasharray={`${namazSegmentLength} ${namazInnerCircumference}`}
+                        initial={false}
+                        animate={{
+                          opacity: offered ? 0.92 : 0.16,
+                          strokeWidth: offered ? 3.5 : 2.25,
+                        }}
+                        transition={{
+                          duration: 0.35,
+                          ease: [0.22, 1, 0.36, 1],
+                        }}
+                        className={accentText}
+                        transform={`rotate(${index * 72 + 4} 66 66)`}
+                      />
+                    );
+                  })}
+
+                  {/* Outer base track */}
+                  <circle
+                    cx="66"
+                    cy="66"
+                    r={namazRingRadius}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="9"
+                    className="text-[#1C2420]/10 dark:text-white/10"
+                  />
+
+                  {/* Smooth animated outer completion arc */}
+                  <motion.circle
+                    cx="66"
+                    cy="66"
+                    r={namazRingRadius}
+                    fill="none"
+                    stroke="url(#wq-namaz-arc-grad)"
+                    strokeWidth="9"
+                    strokeLinecap="round"
+                    strokeDasharray={namazRingCircumference}
+                    initial={{ strokeDashoffset: namazRingCircumference }}
+                    animate={{ strokeDashoffset: namazRingOffset }}
+                    transition={{
+                      duration: 0.65,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                  />
+
+                  {/* Celebratory ripple when 5/5 Fard prayers are completed */}
+                  {namazBurstKey > 0 && (
+                    <motion.circle
+                      key={`namaz-burst-${namazBurstKey}`}
+                      cx="66"
+                      cy="66"
+                      r={namazRingRadius}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="3.5"
+                      className="text-[#B37D2E] dark:text-[#E7BE74]"
+                      initial={{ scale: 1, opacity: 0.65 }}
+                      animate={{ scale: 1.15, opacity: 0 }}
+                      transition={{
+                        duration: 0.85,
+                        ease: [0.22, 1, 0.36, 1],
+                      }}
+                      style={{ transformOrigin: '66px 66px' }}
+                    />
+                  )}
+                </svg>
+
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="text-2xl font-semibold tracking-tight tabular-nums text-[#1C2420] dark:text-[#F4F2EC]">
+                    {completedCount}
+                    <span className="text-sm font-medium text-[#5E6A63] dark:text-[#9CA7A1]">
+                      /5
+                    </span>
+                  </span>
+                  <span className="text-[11px] font-medium tabular-nums text-[#5E6A63] dark:text-[#9CA7A1]">
+                    {Math.round(namazRatio * 100)}%
+                  </span>
+                </div>
               </div>
-              <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-[#1C2420]/10 dark:bg-white/10">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#2D5D88] via-[#1F6A52] to-[#B37D2E] transition-all duration-300"
-                  style={{ width: `${(completedCount / 5) * 100}%` }}
-                />
+
+              <div className="w-full flex-1 space-y-3 text-center sm:text-start">
+                <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 sm:justify-start">
+                  <span className="text-sm font-semibold text-[#1C2420] dark:text-[#F2F0E9]">
+                    {t.worship.namazFardProgress}
+                  </span>
+                  {namazAllCompleted && (
+                    <>
+                      <span aria-hidden="true" className="text-[#8A948E]">
+                        ·
+                      </span>
+                      <span className="text-xs font-semibold text-[#B37D2E] dark:text-[#E7BE74]">
+                        {t.worship.todayCompleted}
+                      </span>
+                    </>
+                  )}
+                </div>
+
+                {/* Compact 5-prayer quick toggle strip */}
+                <div className="grid grid-cols-5 gap-1.5">
+                  {PRAYER_ORDER.map((prayerId) => {
+                    const status = activeNamazRecord.prayers[prayerId] ?? 'none';
+                    const done = status !== 'none';
+                    const meta = t.worship.prayers[prayerId];
+                    const accent = PRAYER_ACCENTS[prayerId];
+                    return (
+                      <button
+                        key={prayerId}
+                        type="button"
+                        onClick={() =>
+                          setPrayerStatus(prayerId, done ? 'none' : 'prayed')
+                        }
+                        aria-pressed={done}
+                        className={`flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl border px-1.5 py-1.5 text-[11px] font-medium transition-colors ${
+                          done
+                            ? `${accent.border} ${accent.surface} ${accent.text}`
+                            : 'border-[#1C2420]/10 bg-white/50 text-[#5E6A63] hover:bg-[#1C2420]/[0.04] dark:border-white/10 dark:bg-white/[0.03] dark:text-[#9CA7A1]'
+                        }`}
+                      >
+                        <span className="truncate max-w-full">{meta.label}</span>
+                        <span
+                          className={`h-1 w-5 rounded-full transition-colors ${
+                            done
+                              ? 'bg-current'
+                              : 'bg-[#1C2420]/15 dark:bg-white/15'
+                          }`}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </section>
@@ -1371,6 +1713,17 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
         </section>
       )}
 
+      {/* Built-in Surah Al-Kahf Reader directly inside the Surah Al-Kahf tab */}
+      {section === 'kahf' && onSaveAyahToTadabbur && (
+        <SurahKahfReader
+          language={language}
+          inFridayWindow={inKahfWindow}
+          isFridayDone={isKahfDoneThisFriday}
+          onMarkFridayDone={toggleKahfThisFriday}
+          onSaveAyahToTadabbur={onSaveAyahToTadabbur}
+        />
+      )}
+
       {/* 10:00 PM Daily Namaz & Azkar Report Card */}
       <section className="rounded-3xl border border-[#5A4E82]/22 bg-[#5A4E82]/[0.05] p-5 sm:p-6 dark:border-[#BEB0E8]/22 dark:bg-[#BEB0E8]/[0.06]">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -1457,9 +1810,20 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
               })}
             </div>
 
-            {notifStatus !== 'unsupported' && (
-              <div className="flex flex-wrap items-center gap-2.5">
-                {notifStatus === 'granted' ? (
+            <div className="flex flex-wrap items-center gap-2.5">
+              {onOpenMuhasabah && (
+                <button
+                  type="button"
+                  onClick={onOpenMuhasabah}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#5A4E82] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#493F6B] dark:bg-[#BEB0E8] dark:text-[#161C19]"
+                >
+                  <MoonStar className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{tp.muhasabah.ctaLabel}</span>
+                </button>
+              )}
+
+              {notifStatus !== 'unsupported' &&
+                (notifStatus === 'granted' ? (
                   <button
                     type="button"
                     onClick={() => void handleSendTestNotification()}
@@ -1481,12 +1845,12 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
                     <Bell className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{t.worship.enablePhoneNotifications}</span>
                   </button>
-                )}
-              </div>
-            )}
+                ))}
+            </div>
           </div>
         )}
       </section>
     </div>
+    </MotionConfig>
   );
 };

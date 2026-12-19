@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
-import { Heart, Pencil, Trash2, X } from 'lucide-react';
+import { Heart, Lock, Pencil, Share2, Trash2, X } from 'lucide-react';
 import { CATEGORY_REGISTRY } from '../config/categories';
 import { getTranslations } from '../i18n/translations';
+import { PhotoAttachmentsSection } from '../trialPack/PhotoAttachmentsSection';
+import { getTrialPackTranslations } from '../trialPack/trialPackTranslations';
+import { HEART_STATE_OPTIONS } from '../trialPack/trialPackTypes';
 import { AppLanguage, JournalEntry } from '../types/journal';
 import { formatEntryDateTime } from '../utils/formatDate';
 import { VoiceNotePlayer } from './VoiceNotePlayer';
@@ -9,29 +12,52 @@ import { VoiceNotePlayer } from './VoiceNotePlayer';
 interface EntryDetailModalProps {
   language: AppLanguage;
   entry: JournalEntry | null;
+  showPrivateOnWidget?: boolean;
   onClose: () => void;
   onEdit: (entry: JournalEntry) => void;
   onDelete: (id: string) => void;
   onToggleFavorite: (id: string) => void;
   onToggleWidgetInclusion: (id: string) => void;
+  onTogglePrivacy: (id: string) => void;
+  // Trial Pack optional props
+  trialPackEnabled?: boolean;
+  showPhotos?: boolean;
+  showQuoteCard?: boolean;
+  showVoiceUpgrades?: boolean;
+  voiceNotesLocked?: boolean;
+  onOpenQuoteCard?: (entry: JournalEntry) => void;
+  onRenameVoiceNote?: (entryId: string, noteId: string, newLabel: string) => void;
 }
 
 export const EntryDetailModal: React.FC<EntryDetailModalProps> = ({
   language,
   entry,
+  showPrivateOnWidget = true,
   onClose,
   onEdit,
   onDelete,
   onToggleFavorite,
   onToggleWidgetInclusion,
+  onTogglePrivacy,
+  trialPackEnabled = false,
+  showPhotos = false,
+  showQuoteCard = false,
+  showVoiceUpgrades = false,
+  voiceNotesLocked = false,
+  onOpenQuoteCard,
+  onRenameVoiceNote,
 }) => {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   if (!entry) return null;
 
   const t = getTranslations(language);
+  const tp = getTrialPackTranslations(language);
   const category = CATEGORY_REGISTRY[entry.category];
   const catTr = t.categories[entry.category];
+  const heartMeta = entry.heartState
+    ? HEART_STATE_OPTIONS.find((s) => s.id === entry.heartState)
+    : undefined;
 
   return (
     <div
@@ -59,6 +85,17 @@ export const EntryDetailModal: React.FC<EntryDetailModalProps> = ({
             >
               {category.arabicLabel}
             </span>
+            {entry.isPrivate && (
+              <>
+                <span aria-hidden="true" className="text-[#8A948E]">
+                  ·
+                </span>
+                <span className="inline-flex items-center gap-1 font-semibold text-[#5A4E82] dark:text-[#BEB0E8]">
+                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t.privacy.label}</span>
+                </span>
+              </>
+            )}
           </div>
 
           <button
@@ -100,12 +137,49 @@ export const EntryDetailModal: React.FC<EntryDetailModalProps> = ({
             </p>
           )}
 
+          {trialPackEnabled && (heartMeta || (entry.tags && entry.tags.length > 0)) && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {heartMeta && (
+                <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${heartMeta.chipActiveClass}`}>
+                  <span dir="rtl" lang="ar" className="font-arabic text-sm leading-none">
+                    {heartMeta.arabic}
+                  </span>
+                  <span>{language === 'ur' ? heartMeta.labelUr : heartMeta.labelEn}</span>
+                </span>
+              )}
+              {(entry.tags ?? []).map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-full bg-[#1F6A52]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#1F6A52] dark:bg-[#7FD1B2]/14 dark:text-[#7FD1B2]"
+                >
+                  #{tag}
+                </span>
+              ))}
+            </div>
+          )}
+
           {entry.voiceNotes && entry.voiceNotes.length > 0 && (
             <div className="border-t border-[#1C2420]/10 pt-4 dark:border-white/10">
               <p className="mb-2 text-xs font-semibold text-[#5E6A63] dark:text-[#9CA7A1]">
                 {t.voice.voiceNotesHeading}
               </p>
-              <VoiceNotePlayer language={language} voiceNotes={entry.voiceNotes} />
+              <VoiceNotePlayer
+                language={language}
+                voiceNotes={entry.voiceNotes}
+                enableTrialUpgrades={trialPackEnabled && showVoiceUpgrades}
+                isLocked={voiceNotesLocked}
+                onRenameNote={
+                  onRenameVoiceNote
+                    ? (noteId, newLabel) => onRenameVoiceNote(entry.id, noteId, newLabel)
+                    : undefined
+                }
+              />
+            </div>
+          )}
+
+          {trialPackEnabled && showPhotos && entry.photos && entry.photos.length > 0 && (
+            <div className="border-t border-[#1C2420]/10 pt-4 dark:border-white/10">
+              <PhotoAttachmentsSection language={language} photos={entry.photos} />
             </div>
           )}
 
@@ -164,16 +238,39 @@ export const EntryDetailModal: React.FC<EntryDetailModalProps> = ({
             </div>
           )}
 
-          <div className="border-t border-[#1C2420]/10 pt-4 dark:border-white/10">
-            <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-[#35403A] dark:text-[#CBD3CE]">
-              <input
-                type="checkbox"
-                checked={entry.includeInWidget}
-                onChange={() => onToggleWidgetInclusion(entry.id)}
-                className="h-4 w-4 rounded border-[#1C2420]/25 accent-[#2E4A3E] dark:accent-[#C6B08E]"
-              />
-              <span>{t.detail.showInWidget}</span>
-            </label>
+          <div className="space-y-2.5 border-t border-[#1C2420]/10 pt-4 dark:border-white/10">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+              <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm font-medium text-[#35403A] dark:text-[#CBD3CE]">
+                <input
+                  type="checkbox"
+                  checked={Boolean(entry.isPrivate)}
+                  onChange={() => onTogglePrivacy(entry.id)}
+                  className="h-4 w-4 rounded border-[#1C2420]/25 accent-[#5A4E82] dark:accent-[#BEB0E8]"
+                />
+                <Lock className="h-3.5 w-3.5 text-[#5A4E82] dark:text-[#BEB0E8]" aria-hidden="true" />
+                <span>{t.privacy.markPrivate}</span>
+              </label>
+
+              <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-[#35403A] dark:text-[#CBD3CE]">
+                <input
+                  type="checkbox"
+                  checked={entry.includeInWidget}
+                  onChange={() => onToggleWidgetInclusion(entry.id)}
+                  className="h-4 w-4 rounded border-[#1C2420]/25 accent-[#2E4A3E] dark:accent-[#C6B08E]"
+                />
+                <span>{t.detail.showInWidget}</span>
+              </label>
+            </div>
+
+            {entry.isPrivate && (
+              <p className="rounded-xl bg-[#5A4E82]/[0.07] px-3.5 py-2 text-xs leading-relaxed text-[#4F456F] dark:bg-[#BEB0E8]/[0.1] dark:text-[#D5CBEF]">
+                {entry.includeInWidget
+                  ? showPrivateOnWidget
+                    ? t.privacy.markPrivateHintOnWidget
+                    : t.privacy.masterHiddenFromWidgetHint
+                  : t.privacy.markPrivateHintHidden}
+              </p>
+            )}
           </div>
         </div>
 
@@ -207,6 +304,17 @@ export const EntryDetailModal: React.FC<EntryDetailModalProps> = ({
               <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t.actions.edit}</span>
             </button>
+
+            {trialPackEnabled && showQuoteCard && onOpenQuoteCard && (
+              <button
+                type="button"
+                onClick={() => onOpenQuoteCard(entry)}
+                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[#B37D2E]/30 bg-[#C4882E]/[0.08] px-3.5 py-2 text-xs font-semibold text-[#9A651D] transition-colors hover:bg-[#C4882E]/16 dark:border-[#E7BE74]/30 dark:bg-[#E7BE74]/12 dark:text-[#E7BE74] whitespace-nowrap"
+              >
+                <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{tp.media.shareCardBtn}</span>
+              </button>
+            )}
           </div>
 
           {!confirmingDelete ? (

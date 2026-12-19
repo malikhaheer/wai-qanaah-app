@@ -71,17 +71,29 @@ export async function syncNativeAndroidWidget(
   entries: JournalEntry[],
   widgetSettings: WidgetSettings,
   language: AppLanguage,
-  theme: ThemeMode = 'light'
+  theme: ThemeMode = 'light',
+  showPrivateOnWidget = true,
+  hiddenWidgetCategories: string[] = []
 ): Promise<void> {
   if (!isNativeAndroidApp()) {
     return;
   }
 
   try {
+    const shielded = new Set(hiddenWidgetCategories);
+    const widgetSafeEntries = entries.filter((entry) => {
+      if (!entry.includeInWidget) return false;
+      if (shielded.has(entry.category)) return false;
+      if (entry.isPrivate && !showPrivateOnWidget) return false;
+      return true;
+    });
+
     await WaiWidgetBridge.syncWidgetData({
-      entriesJson: JSON.stringify(entries),
+      entriesJson: JSON.stringify(widgetSafeEntries),
       rotationHours: widgetSettings.rotationHours,
-      enabledCategoriesJson: JSON.stringify(widgetSettings.enabledCategories),
+      enabledCategoriesJson: JSON.stringify(
+        widgetSettings.enabledCategories.filter((c) => !shielded.has(c))
+      ),
       widgetEnabled: widgetSettings.enabled,
       pinnedEntryId: widgetSettings.pinnedEntryId ?? '',
       language,

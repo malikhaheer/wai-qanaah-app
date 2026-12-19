@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AudioLines, Check, Mic, MicOff, Square, Trash2, X } from 'lucide-react';
+import { AudioLines, Check, Lock, Mic, MicOff, Square, Trash2, X } from 'lucide-react';
 import { CATEGORY_LIST, CATEGORY_REGISTRY } from '../config/categories';
 import { DictationLocale, useVoiceTools } from '../hooks/useVoiceTools';
 import { getTranslations } from '../i18n/translations';
@@ -17,6 +17,10 @@ import {
 } from '../types/journal';
 import { AmbientSoundControl } from './AmbientSoundControl';
 import { VoiceNotePlayer } from './VoiceNotePlayer';
+import { PhotoAttachmentsSection } from '../trialPack/PhotoAttachmentsSection';
+import { deletePhotoBlob, deletePhotoBlobs } from '../trialPack/photoStorage';
+import { TagsHeartStateSection } from '../trialPack/TagsHeartStateSection';
+import { HeartStateId, PhotoAttachmentMeta } from '../trialPack/trialPackTypes';
 
 interface ComposerAmbientControl {
   isPlaying: boolean;
@@ -33,6 +37,8 @@ interface EntryComposerModalProps {
   language: AppLanguage;
   isOpen: boolean;
   initialCategory?: EntryCategory;
+  initialPrivate?: boolean;
+  showPrivateOnWidget?: boolean;
   editingEntry?: JournalEntry | null;
   ambientControl?: ComposerAmbientControl;
   onClose: () => void;
@@ -40,6 +46,17 @@ interface EntryComposerModalProps {
     entryData: Omit<JournalEntry, 'id' | 'createdAt' | 'updatedAt'>,
     editingId?: string
   ) => void;
+  // Trial Pack optional props
+  trialPackEnabled?: boolean;
+  showTagsAndHeart?: boolean;
+  showPhotos?: boolean;
+  showVoiceUpgrades?: boolean;
+  prefillData?: {
+    title?: string;
+    body?: string;
+    surahReference?: string;
+    lessonLearned?: string;
+  } | null;
 }
 
 type DictatableField =
@@ -65,10 +82,17 @@ export const EntryComposerModal: React.FC<EntryComposerModalProps> = ({
   language,
   isOpen,
   initialCategory = 'tadabbur',
+  initialPrivate = false,
+  showPrivateOnWidget = true,
   editingEntry = null,
   ambientControl,
   onClose,
   onSave,
+  trialPackEnabled = false,
+  showTagsAndHeart = false,
+  showPhotos = false,
+  showVoiceUpgrades = false,
+  prefillData = null,
 }) => {
   const [category, setCategory] = useState<EntryCategory>(initialCategory);
   const [title, setTitle] = useState('');
@@ -81,13 +105,19 @@ export const EntryComposerModal: React.FC<EntryComposerModalProps> = ({
   const [pureIntentionNote, setPureIntentionNote] = useState('');
   const [memoryContext, setMemoryContext] = useState('');
   const [voiceNotes, setVoiceNotes] = useState<VoiceNoteMeta[]>([]);
+  const [tags, setTags] = useState<string[]>([]);
+  const [heartState, setHeartState] = useState<HeartStateId | undefined>(undefined);
+  const [photos, setPhotos] = useState<PhotoAttachmentMeta[]>([]);
   const [includeInWidget, setIncludeInWidget] = useState(true);
+  const [isPrivate, setIsPrivate] = useState(false);
   const [isFavorite, setIsFavorite] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [activeField, setActiveField] = useState<DictatableField>('body');
 
   const newlyRecordedIdsRef = useRef<string[]>([]);
   const removedExistingIdsRef = useRef<string[]>([]);
+  const newlyAddedPhotoIdsRef = useRef<string[]>([]);
+  const removedExistingPhotoIdsRef = useRef<string[]>([]);
   const activeFieldRef = useRef<DictatableField>('body');
   activeFieldRef.current = activeField;
 
@@ -137,6 +167,8 @@ export const EntryComposerModal: React.FC<EntryComposerModalProps> = ({
     setErrorMsg('');
     newlyRecordedIdsRef.current = [];
     removedExistingIdsRef.current = [];
+    newlyAddedPhotoIdsRef.current = [];
+    removedExistingPhotoIdsRef.current = [];
     setActiveField('body');
 
     if (editingEntry) {
@@ -151,24 +183,32 @@ export const EntryComposerModal: React.FC<EntryComposerModalProps> = ({
       setPureIntentionNote(editingEntry.pureIntentionNote ?? '');
       setMemoryContext(editingEntry.memoryContext ?? '');
       setVoiceNotes(editingEntry.voiceNotes ?? []);
+      setTags(editingEntry.tags ?? []);
+      setHeartState(editingEntry.heartState);
+      setPhotos(editingEntry.photos ?? []);
       setIncludeInWidget(editingEntry.includeInWidget);
+      setIsPrivate(Boolean(editingEntry.isPrivate));
       setIsFavorite(Boolean(editingEntry.isFavorite));
     } else {
       setCategory(initialCategory);
-      setTitle('');
-      setBody('');
-      setSurahReference('');
-      setLessonLearned('');
+      setTitle(prefillData?.title ?? '');
+      setBody(prefillData?.body ?? '');
+      setSurahReference(prefillData?.surahReference ?? '');
+      setLessonLearned(prefillData?.lessonLearned ?? '');
       setStrengthGained('');
       setProblemFaced('');
       setDuaText('');
       setPureIntentionNote('');
       setMemoryContext('');
       setVoiceNotes([]);
-      setIncludeInWidget(true);
+      setTags([]);
+      setHeartState(undefined);
+      setPhotos([]);
+      setIsPrivate(initialPrivate);
+      setIncludeInWidget(!initialPrivate);
       setIsFavorite(false);
     }
-  }, [isOpen, editingEntry, initialCategory]);
+  }, [isOpen, editingEntry, initialCategory, initialPrivate, prefillData]);
 
   if (!isOpen) return null;
 
@@ -213,6 +253,10 @@ export const EntryComposerModal: React.FC<EntryComposerModalProps> = ({
       void deleteVoiceNoteBlobs(newlyRecordedIdsRef.current);
       newlyRecordedIdsRef.current = [];
     }
+    if (newlyAddedPhotoIdsRef.current.length > 0) {
+      void deletePhotoBlobs(newlyAddedPhotoIdsRef.current);
+      newlyAddedPhotoIdsRef.current = [];
+    }
     onClose();
   };
 
@@ -240,6 +284,33 @@ export const EntryComposerModal: React.FC<EntryComposerModalProps> = ({
     } else {
       removedExistingIdsRef.current.push(noteId);
     }
+  };
+
+  const handleRenameAttachedNote = (noteId: string, newLabel: string) => {
+    setVoiceNotes((prev) =>
+      prev.map((item) => (item.id === noteId ? { ...item, label: newLabel || item.label } : item))
+    );
+  };
+
+  const handleAddPhoto = (meta: PhotoAttachmentMeta) => {
+    newlyAddedPhotoIdsRef.current.push(meta.id);
+    setPhotos((prev) => [...prev, meta]);
+  };
+
+  const handleRemovePhoto = (photoId: string) => {
+    setPhotos((prev) => prev.filter((p) => p.id !== photoId));
+    if (newlyAddedPhotoIdsRef.current.includes(photoId)) {
+      newlyAddedPhotoIdsRef.current = newlyAddedPhotoIdsRef.current.filter((id) => id !== photoId);
+      void deletePhotoBlob(photoId);
+    } else {
+      removedExistingPhotoIdsRef.current.push(photoId);
+    }
+  };
+
+  const handleUpdatePhotoCaption = (photoId: string, caption: string) => {
+    setPhotos((prev) =>
+      prev.map((p) => (p.id === photoId ? { ...p, caption } : p))
+    );
   };
 
   const handleDictateForField = (field: DictatableField) => {
@@ -302,7 +373,12 @@ export const EntryComposerModal: React.FC<EntryComposerModalProps> = ({
       void deleteVoiceNoteBlobs(removedExistingIdsRef.current);
       removedExistingIdsRef.current = [];
     }
+    if (removedExistingPhotoIdsRef.current.length > 0) {
+      void deletePhotoBlobs(removedExistingPhotoIdsRef.current);
+      removedExistingPhotoIdsRef.current = [];
+    }
     newlyRecordedIdsRef.current = [];
+    newlyAddedPhotoIdsRef.current = [];
 
     onSave(
       {
@@ -338,7 +414,11 @@ export const EntryComposerModal: React.FC<EntryComposerModalProps> = ({
             ? memoryContext.trim() || undefined
             : undefined,
         voiceNotes: finalVoiceNotes.length > 0 ? finalVoiceNotes : undefined,
+        tags: tags.length > 0 ? tags : undefined,
+        heartState,
+        photos: photos.length > 0 ? photos : undefined,
         includeInWidget,
+        isPrivate,
         isFavorite,
         isStarter: false,
       },
@@ -791,31 +871,85 @@ export const EntryComposerModal: React.FC<EntryComposerModalProps> = ({
                 <VoiceNotePlayer
                   language={language}
                   voiceNotes={voiceNotes}
+                  enableTrialUpgrades={trialPackEnabled && showVoiceUpgrades}
+                  onRenameNote={handleRenameAttachedNote}
                   onDeleteNote={handleDeleteAttachedNote}
                 />
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-6 border-t border-[#1C2420]/10 pt-4 dark:border-white/10">
-              <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-[#35403A] dark:text-[#CBD3CE]">
-                <input
-                  type="checkbox"
-                  checked={includeInWidget}
-                  onChange={(e) => setIncludeInWidget(e.target.checked)}
-                  className="h-4 w-4 rounded border-[#1C2420]/25 accent-[#2E4A3E] dark:accent-[#C6B08E]"
-                />
-                <span>{t.composer.includeInWidget}</span>
-              </label>
+            {trialPackEnabled && showTagsAndHeart && (
+              <TagsHeartStateSection
+                language={language}
+                heartState={heartState}
+                tags={tags}
+                onChangeHeartState={setHeartState}
+                onChangeTags={setTags}
+              />
+            )}
 
-              <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-[#35403A] dark:text-[#CBD3CE]">
-                <input
-                  type="checkbox"
-                  checked={isFavorite}
-                  onChange={(e) => setIsFavorite(e.target.checked)}
-                  className="h-4 w-4 rounded border-[#1C2420]/25 accent-[#2E4A3E] dark:accent-[#C6B08E]"
+            {trialPackEnabled && showPhotos && (
+              <div className="rounded-2xl border border-[#1C2420]/10 bg-[#FCFBF8] p-4 dark:border-white/10 dark:bg-[#111614]/60">
+                <PhotoAttachmentsSection
+                  language={language}
+                  photos={photos}
+                  editable
+                  onAddPhoto={handleAddPhoto}
+                  onRemovePhoto={handleRemovePhoto}
+                  onUpdateCaption={handleUpdatePhotoCaption}
                 />
-                <span>{t.composer.saveToFavorites}</span>
-              </label>
+              </div>
+            )}
+
+            <div className="space-y-3 border-t border-[#1C2420]/10 pt-4 dark:border-white/10">
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+                <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm font-medium text-[#35403A] dark:text-[#CBD3CE]">
+                  <input
+                    type="checkbox"
+                    checked={isPrivate}
+                    onChange={(e) => {
+                      const nextPrivate = e.target.checked;
+                      setIsPrivate(nextPrivate);
+                      if (nextPrivate) {
+                        setIncludeInWidget(false);
+                      }
+                    }}
+                    className="h-4 w-4 rounded border-[#1C2420]/25 accent-[#5A4E82] dark:accent-[#BEB0E8]"
+                  />
+                  <Lock className="h-3.5 w-3.5 text-[#5A4E82] dark:text-[#BEB0E8]" aria-hidden="true" />
+                  <span>{t.privacy.markPrivate}</span>
+                </label>
+
+                <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-[#35403A] dark:text-[#CBD3CE]">
+                  <input
+                    type="checkbox"
+                    checked={includeInWidget}
+                    onChange={(e) => setIncludeInWidget(e.target.checked)}
+                    className="h-4 w-4 rounded border-[#1C2420]/25 accent-[#2E4A3E] dark:accent-[#C6B08E]"
+                  />
+                  <span>{t.composer.includeInWidget}</span>
+                </label>
+
+                <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-[#35403A] dark:text-[#CBD3CE]">
+                  <input
+                    type="checkbox"
+                    checked={isFavorite}
+                    onChange={(e) => setIsFavorite(e.target.checked)}
+                    className="h-4 w-4 rounded border-[#1C2420]/25 accent-[#2E4A3E] dark:accent-[#C6B08E]"
+                  />
+                  <span>{t.composer.saveToFavorites}</span>
+                </label>
+              </div>
+
+              {isPrivate && (
+                <p className="rounded-xl bg-[#5A4E82]/[0.07] px-3.5 py-2.5 text-xs leading-relaxed text-[#4F456F] dark:bg-[#BEB0E8]/[0.1] dark:text-[#D5CBEF]">
+                  {includeInWidget
+                    ? showPrivateOnWidget
+                      ? t.privacy.markPrivateHintOnWidget
+                      : t.privacy.masterHiddenFromWidgetHint
+                    : t.privacy.markPrivateHintHidden}
+                </p>
+              )}
             </div>
 
             {errorMsg && (
