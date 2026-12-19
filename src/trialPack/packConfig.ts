@@ -14,7 +14,7 @@ export type CalculationMethodId =
   | 'umm_al_qura'
   | 'egypt';
 
-export type AsrSchoolId = 'hanafi' | 'shafi';
+export type AsrSchoolId = 'hanafi';
 
 export type BackupFrequency = 'off' | 'daily' | 'weekly';
 
@@ -47,6 +47,7 @@ export interface TrialPackSettings {
   longitude: number;
   calculationMethod: CalculationMethodId;
   asrSchool: AsrSchoolId;
+  liveLocationEnabled?: boolean;
   prayerNotificationsEnabled: boolean;
   hijriAdjustmentDays: number; // -2 to +2
   // Adhkar progress state
@@ -82,6 +83,7 @@ export const DEFAULT_TRIAL_PACK_SETTINGS: TrialPackSettings = {
   longitude: 67.0011,
   calculationMethod: 'karachi',
   asrSchool: 'hanafi',
+  liveLocationEnabled: false,
   prayerNotificationsEnabled: false,
   hijriAdjustmentDays: 0,
   adhkarDateKey: '',
@@ -108,6 +110,7 @@ export function loadTrialPackSettings(): TrialPackSettings {
         parsed.adhkarCounts && typeof parsed.adhkarCounts === 'object'
           ? parsed.adhkarCounts
           : {},
+      asrSchool: 'hanafi',
       hijriAdjustmentDays:
         typeof parsed.hijriAdjustmentDays === 'number'
           ? Math.max(-2, Math.min(2, Math.round(parsed.hijriAdjustmentDays)))

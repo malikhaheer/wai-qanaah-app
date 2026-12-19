@@ -1,12 +1,22 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, Compass, LocateFixed, MapPin, SlidersHorizontal } from 'lucide-react';
+import {
+  Bell,
+  Check,
+  Compass,
+  LocateFixed,
+  MapPin,
+  Search,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
 import { AppLanguage } from '../types/journal';
-import { AsrSchoolId, CalculationMethodId, TrialPackSettings } from './packConfig';
+import { CalculationMethodId, TrialPackSettings } from './packConfig';
 import {
   CALCULATION_METHODS,
   calculateDistanceToKaabaKm,
   calculatePrayerTimes,
   calculateQiblaBearing,
+  findNearestPresetCity,
   formatPrayerClock,
   formatRemainingDuration,
   getCardinalDirectionLabel,
@@ -49,6 +59,8 @@ export const PrayerQiblaPanel: React.FC<PrayerQiblaPanelProps> = ({
   const [locating, setLocating] = useState(false);
   const [locError, setLocError] = useState('');
   const [gpsAccuracyMeters, setGpsAccuracyMeters] = useState<number | null>(null);
+  const [cityQuery, setCityQuery] = useState('');
+  const [cityDropdownOpen, setCityDropdownOpen] = useState(false);
   const [compassHeading, setCompassHeading] = useState<number | null>(null);
   const [unwrappedDialDeg, setUnwrappedDialDeg] = useState<number>(0);
   const [compassActive, setCompassActive] = useState(false);
@@ -69,6 +81,8 @@ export const PrayerQiblaPanel: React.FC<PrayerQiblaPanelProps> = ({
   const smoothedHeadingRef = useRef<number | null>(null);
   const unwrappedHeadingRef = useRef<number>(0);
   const wasAlignedRef = useRef(false);
+  const lastSavedCoordsRef = useRef<{ lat: number; lng: number } | null>(null);
+  const cityPickerRef = useRef<HTMLDivElement | null>(null);
 
   const tp = getTrialPackTranslations(language);
 
@@ -101,6 +115,29 @@ export const PrayerQiblaPanel: React.FC<PrayerQiblaPanelProps> = ({
   );
 
   const nextPrayer = useMemo(() => getNextPrayerInfo(times, now), [times, now]);
+  const filteredGroupedCities = useMemo(() => {
+    const q = cityQuery.trim().toLowerCase();
+    const matches = q
+      ? PRESET_CITIES.filter(
+          (city) =>
+            city.name.toLowerCase().includes(q) ||
+            city.country.toLowerCase().includes(q) ||
+            (city.region ?? '').toLowerCase().includes(q)
+        )
+      : PRESET_CITIES;
+
+    const groups = new Map<string, typeof PRESET_CITIES>();
+    for (const city of matches) {
+      const groupName = city.region ?? city.country;
+      const list = groups.get(groupName);
+      if (list) {
+        list.push(city);
+      } else {
+        groups.set(groupName, [city]);
+      }
+    }
+    return Array.from(groups.entries());
+  }, [cityQuery]);
   const qiblaBearing = useMemo(
     () => calculateQiblaBearing(packSettings.latitude, packSettings.longitude),
     [packSettings.latitude, packSettings.longitude]
@@ -213,6 +250,83 @@ export const PrayerQiblaPanel: React.FC<PrayerQiblaPanelProps> = ({
     setCompassActive((prev) => !prev);
   };
 
+  const applyPositionUpdate = useCallback(
+    (pos: GeolocationPosition, isLive: boolean) => {
+      const { latitude, longitude, accuracy } = pos.coords;
+      setLocating(false);
+      setLocError('');
+      setGpsAccuracyMeters(
+        typeof accuracy === 'number' && Number.isFinite(accuracy)
+          ? Math.round(accuracy)
+          : null
+      );
+
+      // Avoid spamming state updates for tiny GPS jitter when watching continuously
+      const prevCoords = lastSavedCoordsRef.current;
+      if (
+        isLive &&
+        prevCoords &&
+        Math.abs(prevCoords.lat - latitude) < 0.002 &&
+        Math.abs(prevCoords.lng - longitude) < 0.002
+      ) {
+        return;
+      }
+
+      lastSavedCoordsRef.current = { lat: latitude, lng: longitude };
+      const nearest = findNearestPresetCity(latitude, longitude, 60);
+      const label = nearest
+        ? nearest.distanceKm <= 8
+          ? nearest.city.name
+          : `${tp.prayer.nearCityPrefix} ${nearest.city.name}`
+        : `${latitude.toFixed(4)}°, ${longitude.toFixed(4)}°`;
+
+      onUpdatePackSettings((prev) => ({
+        ...prev,
+        cityName: label,
+        latitude,
+        longitude,
+        ...(isLive ? { liveLocationEnabled: true } : {}),
+      }));
+    },
+    [onUpdatePackSettings, tp.prayer.nearCityPrefix]
+  );
+
+  // Close searchable city dropdown when clicking outside
+  useEffect(() => {
+    if (!cityDropdownOpen) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (cityPickerRef.current && !cityPickerRef.current.contains(event.target as Node)) {
+        setCityDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [cityDropdownOpen]);
+
+  // Live continuous GPS tracking for prayer times & Qibla when enabled
+  useEffect(() => {
+    if (!packSettings.liveLocationEnabled) return;
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setLocError(tp.prayer.locationError);
+      return;
+    }
+
+    setLocError('');
+    setLocating(true);
+    const watchId = navigator.geolocation.watchPosition(
+      (pos) => applyPositionUpdate(pos, true),
+      () => {
+        setLocating(false);
+        setLocError(tp.prayer.locationError);
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }
+    );
+
+    return () => {
+      navigator.geolocation.clearWatch(watchId);
+    };
+  }, [packSettings.liveLocationEnabled, applyPositionUpdate, tp.prayer.locationError]);
+
   const handleUseLocation = () => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       setLocError(tp.prayer.locationError);
@@ -220,27 +334,29 @@ export const PrayerQiblaPanel: React.FC<PrayerQiblaPanelProps> = ({
     }
     setLocError('');
     setLocating(true);
+    lastSavedCoordsRef.current = null;
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setLocating(false);
-        setGpsAccuracyMeters(
-          typeof pos.coords.accuracy === 'number' && Number.isFinite(pos.coords.accuracy)
-            ? Math.round(pos.coords.accuracy)
-            : null
-        );
-        onUpdatePackSettings((prev) => ({
-          ...prev,
-          cityName: `${pos.coords.latitude.toFixed(4)}°, ${pos.coords.longitude.toFixed(4)}°`,
-          latitude: pos.coords.latitude,
-          longitude: pos.coords.longitude,
-        }));
-      },
+      (pos) => applyPositionUpdate(pos, Boolean(packSettings.liveLocationEnabled)),
       () => {
         setLocating(false);
         setLocError(tp.prayer.locationError);
       },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }
     );
+  };
+
+  const handleSelectCity = (city: (typeof PRESET_CITIES)[number]) => {
+    setCityQuery('');
+    setCityDropdownOpen(false);
+    setLocError('');
+    lastSavedCoordsRef.current = null;
+    onUpdatePackSettings((prev) => ({
+      ...prev,
+      cityName: city.name,
+      latitude: city.latitude,
+      longitude: city.longitude,
+      liveLocationEnabled: false,
+    }));
   };
 
   const activeHeading = hasSensorEvents
@@ -368,40 +484,117 @@ export const PrayerQiblaPanel: React.FC<PrayerQiblaPanelProps> = ({
 
         {/* City, Method & School Controls */}
         <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
-          <div>
-            <label className="block text-[11px] font-semibold text-[#5E6A63] dark:text-[#9CA7A1]">
+          <div ref={cityPickerRef} className="relative">
+            <label
+              htmlFor="prayer-city-search"
+              className="block text-[11px] font-semibold text-[#5E6A63] dark:text-[#9CA7A1]"
+            >
               {tp.prayer.cityLabel}
             </label>
-            <select
-              value={
-                PRESET_CITIES.some((c) => c.name === packSettings.cityName)
-                  ? packSettings.cityName
-                  : '__custom__'
-              }
-              onChange={(e) => {
-                const chosen = PRESET_CITIES.find((c) => c.name === e.target.value);
-                if (!chosen) return;
-                onUpdatePackSettings((prev) => ({
-                  ...prev,
-                  cityName: chosen.name,
-                  latitude: chosen.latitude,
-                  longitude: chosen.longitude,
-                }));
-              }}
-              className="mt-1 min-h-[40px] w-full rounded-xl border border-[#1C2420]/15 bg-white px-3 text-xs text-[#1C2420] dark:border-white/15 dark:bg-[#111614] dark:text-[#F2F0E9]"
-            >
-              {!PRESET_CITIES.some((c) => c.name === packSettings.cityName) && (
-                <option value="__custom__">{packSettings.cityName}</option>
+            <div className="relative mt-1 flex items-center">
+              <Search
+                className="pointer-events-none absolute start-3 h-3.5 w-3.5 text-[#5E6A63] dark:text-[#9CA7A1]"
+                aria-hidden="true"
+              />
+              <input
+                id="prayer-city-search"
+                type="text"
+                role="combobox"
+                aria-expanded={cityDropdownOpen}
+                aria-controls="prayer-city-listbox"
+                autoComplete="off"
+                value={cityDropdownOpen ? cityQuery : cityQuery || packSettings.cityName}
+                placeholder={tp.prayer.citySearchPlaceholder}
+                onFocus={() => {
+                  setCityDropdownOpen(true);
+                  setCityQuery('');
+                }}
+                onChange={(e) => {
+                  setCityQuery(e.target.value);
+                  setCityDropdownOpen(true);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    setCityDropdownOpen(false);
+                    setCityQuery('');
+                  } else if (e.key === 'Enter') {
+                    const firstGroup = filteredGroupedCities[0];
+                    if (firstGroup && firstGroup[1][0]) {
+                      e.preventDefault();
+                      handleSelectCity(firstGroup[1][0]);
+                    }
+                  }
+                }}
+                className="min-h-[40px] w-full rounded-xl border border-[#1C2420]/15 bg-white ps-8 pe-8 text-xs text-[#1C2420] placeholder:text-[#7A867F] focus:border-[#1F6A52] focus:outline-none dark:border-white/15 dark:bg-[#111614] dark:text-[#F2F0E9] dark:focus:border-[#7FD1B2]"
+              />
+              {(cityQuery || cityDropdownOpen) && (
+                <button
+                  type="button"
+                  aria-label={tp.prayer.clearSearchLabel}
+                  onClick={() => {
+                    setCityQuery('');
+                    setCityDropdownOpen(false);
+                  }}
+                  className="absolute end-1.5 flex h-7 w-7 items-center justify-center rounded-lg text-[#5E6A63] hover:bg-[#1C2420]/5 dark:text-[#9CA7A1] dark:hover:bg-white/5"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
               )}
-              {PRESET_CITIES.map((city) => (
-                <option key={city.name} value={city.name}>
-                  {city.name}, {city.country}
-                </option>
-              ))}
-            </select>
+            </div>
+
+            {cityDropdownOpen && (
+              <div
+                id="prayer-city-listbox"
+                role="listbox"
+                className="absolute z-30 mt-1.5 max-h-60 w-full overflow-y-auto rounded-2xl border border-[#1C2420]/15 bg-[#FCFBF8] p-1.5 shadow-lg dark:border-white/15 dark:bg-[#171D1A]"
+              >
+                {filteredGroupedCities.length === 0 ? (
+                  <p className="px-3 py-4 text-center text-xs text-[#5E6A63] dark:text-[#9CA7A1]">
+                    {tp.prayer.citySearchEmpty}
+                  </p>
+                ) : (
+                  filteredGroupedCities.map(([groupLabel, cities]) => (
+                    <div key={groupLabel} className="mb-1.5 last:mb-0">
+                      <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-[#5E6A63] dark:text-[#9CA7A1]">
+                        {groupLabel}
+                      </p>
+                      {cities.map((city) => {
+                        const isSelected =
+                          !packSettings.liveLocationEnabled &&
+                          packSettings.cityName === city.name;
+                        return (
+                          <button
+                            key={`${city.country}-${city.name}`}
+                            type="button"
+                            role="option"
+                            aria-selected={isSelected}
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              handleSelectCity(city);
+                            }}
+                            className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-start text-xs transition-colors ${
+                              isSelected
+                                ? 'bg-[#1F6A52]/12 font-semibold text-[#1F6A52] dark:bg-[#7FD1B2]/15 dark:text-[#7FD1B2]'
+                                : 'text-[#1C2420] hover:bg-[#1C2420]/6 dark:text-[#F2F0E9] dark:hover:bg-white/6'
+                            }`}
+                          >
+                            <span>
+                              {city.country === 'Pakistan'
+                                ? city.name
+                                : `${city.name}, ${city.country}`}
+                            </span>
+                            {isSelected && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
           </div>
 
-          <div className="flex items-end">
+          <div className="flex flex-col justify-end gap-1.5">
             <button
               type="button"
               onClick={handleUseLocation}
@@ -411,6 +604,40 @@ export const PrayerQiblaPanel: React.FC<PrayerQiblaPanelProps> = ({
               <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{locating ? tp.prayer.locating : tp.prayer.useLocationBtn}</span>
             </button>
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-[#1C2420]/10 bg-white/65 px-3 py-2.5 dark:border-white/10 dark:bg-[#111614]/60">
+              <div className="flex items-start gap-2.5">
+                <input
+                  type="checkbox"
+                  checked={Boolean(packSettings.liveLocationEnabled)}
+                  onChange={(e) => {
+                    const next = e.target.checked;
+                    setLocError('');
+                    if (next) lastSavedCoordsRef.current = null;
+                    onUpdatePackSettings((prev) => ({
+                      ...prev,
+                      liveLocationEnabled: next,
+                    }));
+                  }}
+                  className="mt-0.5 h-4 w-4 accent-[#1F6A52] dark:accent-[#7FD1B2]"
+                />
+                <div>
+                  <p className="text-xs font-semibold text-[#1C2420] dark:text-[#F2F0E9]">
+                    {tp.prayer.liveLocationToggle}
+                  </p>
+                  <p className="text-[11px] text-[#5E6A63] dark:text-[#9CA7A1]">
+                    {packSettings.liveLocationEnabled
+                      ? `${tp.prayer.liveLocationActive}${gpsAccuracyMeters !== null ? ` (±${gpsAccuracyMeters} m)` : ''}`
+                      : tp.prayer.liveLocationHint}
+                  </p>
+                </div>
+              </div>
+              {packSettings.liveLocationEnabled && (
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#1F6A52] dark:bg-[#7FD1B2]" aria-hidden="true" />
+              )}
+            </label>
           </div>
 
           <div>
@@ -436,26 +663,11 @@ export const PrayerQiblaPanel: React.FC<PrayerQiblaPanelProps> = ({
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-[#5E6A63] dark:text-[#9CA7A1]">
+            <p className="block text-[11px] font-semibold text-[#5E6A63] dark:text-[#9CA7A1]">
               {tp.prayer.schoolLabel}
-            </label>
-            <div className="mt-1 grid grid-cols-2 gap-1.5">
-              {(['hanafi', 'shafi'] as AsrSchoolId[]).map((school) => (
-                <button
-                  key={school}
-                  type="button"
-                  onClick={() =>
-                    onUpdatePackSettings((prev) => ({ ...prev, asrSchool: school }))
-                  }
-                  className={`min-h-[40px] rounded-xl border text-xs font-medium transition-colors ${
-                    packSettings.asrSchool === school
-                      ? 'border-[#1F6A52] bg-[#1F6A52] text-white dark:border-[#7FD1B2] dark:bg-[#7FD1B2] dark:text-[#111614]'
-                      : 'border-[#1C2420]/12 text-[#4F5A54] dark:border-white/12 dark:text-[#AAB5AE]'
-                  }`}
-                >
-                  {school === 'hanafi' ? tp.prayer.hanafi : tp.prayer.shafi}
-                </button>
-              ))}
+            </p>
+            <div className="mt-1 flex min-h-[40px] items-center justify-center rounded-xl border border-[#1F6A52]/25 bg-[#1F6A52]/[0.08] px-3 text-xs font-semibold text-[#1F6A52] dark:border-[#7FD1B2]/25 dark:bg-[#7FD1B2]/[0.1] dark:text-[#7FD1B2]">
+              {tp.prayer.hanafi}
             </div>
           </div>
         </div>

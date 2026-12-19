@@ -98,10 +98,16 @@ export interface TrialPackStrings {
     useLocationBtn: string;
     locating: string;
     locationError: string;
+    liveLocationToggle: string;
+    liveLocationActive: string;
+    liveLocationHint: string;
+    citySearchPlaceholder: string;
+    citySearchEmpty: string;
+    clearSearchLabel: string;
+    nearCityPrefix: string;
     methodLabel: string;
     schoolLabel: string;
     hanafi: string;
-    shafi: string;
     notifyToggle: string;
     qiblaHeading: string;
     qiblaBearingLabel: string;
@@ -306,10 +312,16 @@ const EN: TrialPackStrings = {
     useLocationBtn: 'Use My Location',
     locating: 'Locating…',
     locationError: 'Could not read location permission. Please pick a city from the list.',
+    liveLocationToggle: 'Live GPS location (auto-update)',
+    liveLocationActive: 'Live GPS active',
+    liveLocationHint: 'Updates prayer times and Qibla automatically as you travel.',
+    citySearchPlaceholder: 'Search any city or province…',
+    citySearchEmpty: 'No matching city found. Try another spelling or use Live Location.',
+    clearSearchLabel: 'Clear search',
+    nearCityPrefix: 'Near',
     methodLabel: 'Calculation Method',
     schoolLabel: 'Asr School',
     hanafi: 'Hanafi',
-    shafi: 'Shafi / Standard',
     notifyToggle: 'Prayer-time reminder banners & notifications',
     qiblaHeading: 'Qibla Direction',
     qiblaBearingLabel: 'Bearing from North',
@@ -514,10 +526,16 @@ const UR: TrialPackStrings = {
     useLocationBtn: 'میرا مقام استعمال کریں',
     locating: 'مقام تلاش ہو رہا ہے…',
     locationError: 'مقام کی اجازت نہیں ملی۔ براہ کرم فہرست سے شہر منتخب کریں۔',
+    liveLocationToggle: 'لائیو GPS لوکیشن (خودکار اپ ڈیٹ)',
+    liveLocationActive: 'لائیو GPS فعال ہے',
+    liveLocationHint: 'سفر کے دوران نماز کے اوقات اور قبلہ خود بخود اپ ڈیٹ ہوں گے۔',
+    citySearchPlaceholder: 'کوئی بھی شہر یا صوبہ تلاش کریں…',
+    citySearchEmpty: 'کوئی شہر نہیں ملا۔ دوسرا نام لکھیں یا لائیو لوکیشن استعمال کریں۔',
+    clearSearchLabel: 'تلاش صاف کریں',
+    nearCityPrefix: 'قریب',
     methodLabel: 'طریقۂ حساب',
     schoolLabel: 'عصر کا مسلک',
     hanafi: 'حنفی',
-    shafi: 'شافعی / معیاری',
     notifyToggle: 'نماز کے وقت یاد دہانی بینر اور اطلاع',
     qiblaHeading: 'قبلہ کی سمت',
     qiblaBearingLabel: 'شمال سے زاویہ',
