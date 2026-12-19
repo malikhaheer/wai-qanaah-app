@@ -1,17 +1,37 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Bell, Compass, LocateFixed, MapPin, Navigation } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Bell, Compass, LocateFixed, MapPin, SlidersHorizontal } from 'lucide-react';
 import { AppLanguage } from '../types/journal';
 import { AsrSchoolId, CalculationMethodId, TrialPackSettings } from './packConfig';
 import {
   CALCULATION_METHODS,
+  calculateDistanceToKaabaKm,
   calculatePrayerTimes,
   calculateQiblaBearing,
   formatPrayerClock,
   formatRemainingDuration,
+  getCardinalDirectionLabel,
   getNextPrayerInfo,
   PRESET_CITIES,
 } from './prayerCalculator';
 import { getTrialPackTranslations } from './trialPackTranslations';
+
+const QIBLA_OFFSET_KEY = 'wai_qanaah_qibla_offset_v1';
+
+function shortestAngleDelta(target: number, current: number): number {
+  return ((target - current + 540) % 360) - 180;
+}
+
+function getScreenOrientationAngle(): number {
+  if (typeof window === 'undefined') return 0;
+  const screenAngle = window.screen?.orientation?.angle;
+  if (typeof screenAngle === 'number' && Number.isFinite(screenAngle)) {
+    return screenAngle;
+  }
+  const legacyOrientation = (window as unknown as { orientation?: number }).orientation;
+  return typeof legacyOrientation === 'number' && Number.isFinite(legacyOrientation)
+    ? legacyOrientation
+    : 0;
+}
 
 interface PrayerQiblaPanelProps {
   language: AppLanguage;
@@ -28,9 +48,37 @@ export const PrayerQiblaPanel: React.FC<PrayerQiblaPanelProps> = ({
 }) => {
   const [locating, setLocating] = useState(false);
   const [locError, setLocError] = useState('');
+  const [gpsAccuracyMeters, setGpsAccuracyMeters] = useState<number | null>(null);
   const [compassHeading, setCompassHeading] = useState<number | null>(null);
+  const [unwrappedDialDeg, setUnwrappedDialDeg] = useState<number>(0);
   const [compassActive, setCompassActive] = useState(false);
+  const [sensorIsRelative, setSensorIsRelative] = useState(false);
+  const [hasSensorEvents, setHasSensorEvents] = useState(false);
+  const [manualPreviewHeading, setManualPreviewHeading] = useState<number>(0);
+  const [showCalibration, setShowCalibration] = useState(false);
+  const [magneticOffsetDeg, setMagneticOffsetDeg] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem(QIBLA_OFFSET_KEY));
+      return Number.isFinite(saved) && saved >= -25 && saved <= 25 ? saved : 0;
+    } catch {
+      return 0;
+    }
+  });
+
+  const gotAbsoluteRef = useRef(false);
+  const smoothedHeadingRef = useRef<number | null>(null);
+  const unwrappedHeadingRef = useRef<number>(0);
+  const wasAlignedRef = useRef(false);
+
   const tp = getTrialPackTranslations(language);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(QIBLA_OFFSET_KEY, String(magneticOffsetDeg));
+    } catch {
+      // Ignore storage error
+    }
+  }, [magneticOffsetDeg]);
 
   const times = useMemo(
     () =>
@@ -57,23 +105,91 @@ export const PrayerQiblaPanel: React.FC<PrayerQiblaPanelProps> = ({
     () => calculateQiblaBearing(packSettings.latitude, packSettings.longitude),
     [packSettings.latitude, packSettings.longitude]
   );
+  const distanceKm = useMemo(
+    () => calculateDistanceToKaabaKm(packSettings.latitude, packSettings.longitude),
+    [packSettings.latitude, packSettings.longitude]
+  );
+  const qiblaCardinal = useMemo(
+    () => getCardinalDirectionLabel(qiblaBearing),
+    [qiblaBearing]
+  );
+
+  const applyHeadingSample = useCallback((rawHeading: number, isRelative: boolean) => {
+    const normalized = ((rawHeading % 360) + 360) % 360;
+    setHasSensorEvents(true);
+    setSensorIsRelative(isRelative);
+
+    if (smoothedHeadingRef.current === null) {
+      smoothedHeadingRef.current = normalized;
+      unwrappedHeadingRef.current = normalized;
+    } else {
+      const delta = shortestAngleDelta(normalized, smoothedHeadingRef.current);
+      // Low-pass filter on shortest angular distance to stop jitter and avoid 359->0 wrap jumps
+      const step = Math.abs(delta) < 0.25 ? 0 : delta * 0.22;
+      smoothedHeadingRef.current = ((smoothedHeadingRef.current + step) % 360 + 360) % 360;
+      unwrappedHeadingRef.current += step;
+    }
+
+    setCompassHeading(smoothedHeadingRef.current);
+    setUnwrappedDialDeg(-unwrappedHeadingRef.current);
+  }, []);
+
+  // Auto-start compass on devices that don't require an explicit iOS gesture
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('DeviceOrientationEvent' in window)) {
+      return;
+    }
+    const devOrient = DeviceOrientationEvent as unknown as {
+      requestPermission?: () => Promise<'granted' | 'denied'>;
+    };
+    if (typeof devOrient?.requestPermission !== 'function') {
+      setCompassActive(true);
+    }
+  }, []);
 
   useEffect(() => {
     if (!compassActive) return;
+
+    const handleAbsoluteOrientation = (event: DeviceOrientationEvent) => {
+      if (typeof event.alpha !== 'number' || !Number.isFinite(event.alpha)) return;
+      gotAbsoluteRef.current = true;
+      const screenAngle = getScreenOrientationAngle();
+      const heading = ((360 - event.alpha + screenAngle) % 360 + 360) % 360;
+      applyHeadingSample(heading, false);
+    };
+
     const handleOrientation = (event: DeviceOrientationEvent) => {
       const webkitHeading = (event as unknown as { webkitCompassHeading?: number })
         .webkitCompassHeading;
       if (typeof webkitHeading === 'number' && Number.isFinite(webkitHeading)) {
-        setCompassHeading(webkitHeading);
-      } else if (typeof event.alpha === 'number' && Number.isFinite(event.alpha)) {
-        setCompassHeading((360 - event.alpha) % 360);
+        gotAbsoluteRef.current = true;
+        applyHeadingSample(webkitHeading, false);
+        return;
       }
+
+      if (gotAbsoluteRef.current) return;
+      if (typeof event.alpha !== 'number' || !Number.isFinite(event.alpha)) return;
+      const screenAngle = getScreenOrientationAngle();
+      const heading = ((360 - event.alpha + screenAngle) % 360 + 360) % 360;
+      applyHeadingSample(heading, event.absolute !== true);
     };
+
+    window.addEventListener(
+      'deviceorientationabsolute' as keyof WindowEventMap,
+      handleAbsoluteOrientation as EventListener,
+      true
+    );
     window.addEventListener('deviceorientation', handleOrientation, true);
+
     return () => {
+      window.removeEventListener(
+        'deviceorientationabsolute' as keyof WindowEventMap,
+        handleAbsoluteOrientation as EventListener,
+        true
+      );
       window.removeEventListener('deviceorientation', handleOrientation, true);
     };
-  }, [compassActive]);
+  }, [compassActive, applyHeadingSample]);
 
   const handleEnableCompass = async () => {
     const devOrient = DeviceOrientationEvent as unknown as {
@@ -82,13 +198,19 @@ export const PrayerQiblaPanel: React.FC<PrayerQiblaPanelProps> = ({
     if (typeof devOrient?.requestPermission === 'function') {
       try {
         const res = await devOrient.requestPermission();
-        if (res === 'granted') setCompassActive(true);
+        if (res === 'granted') {
+          gotAbsoluteRef.current = false;
+          smoothedHeadingRef.current = null;
+          setCompassActive(true);
+        }
       } catch {
         setCompassActive(false);
       }
       return;
     }
-    setCompassActive(true);
+    gotAbsoluteRef.current = false;
+    smoothedHeadingRef.current = null;
+    setCompassActive((prev) => !prev);
   };
 
   const handleUseLocation = () => {
@@ -101,9 +223,14 @@ export const PrayerQiblaPanel: React.FC<PrayerQiblaPanelProps> = ({
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setLocating(false);
+        setGpsAccuracyMeters(
+          typeof pos.coords.accuracy === 'number' && Number.isFinite(pos.coords.accuracy)
+            ? Math.round(pos.coords.accuracy)
+            : null
+        );
         onUpdatePackSettings((prev) => ({
           ...prev,
-          cityName: `${pos.coords.latitude.toFixed(2)}°, ${pos.coords.longitude.toFixed(2)}°`,
+          cityName: `${pos.coords.latitude.toFixed(4)}°, ${pos.coords.longitude.toFixed(4)}°`,
           latitude: pos.coords.latitude,
           longitude: pos.coords.longitude,
         }));
@@ -112,15 +239,60 @@ export const PrayerQiblaPanel: React.FC<PrayerQiblaPanelProps> = ({
         setLocating(false);
         setLocError(tp.prayer.locationError);
       },
-      { enableHighAccuracy: false, timeout: 8000 }
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
     );
   };
 
-  const needleRotation =
-    compassHeading !== null ? (qiblaBearing - compassHeading + 360) % 360 : qiblaBearing;
-  const isAligned =
-    compassHeading !== null &&
-    (needleRotation <= 12 || needleRotation >= 348);
+  const activeHeading = hasSensorEvents
+    ? (((compassHeading ?? 0) + magneticOffsetDeg) % 360 + 360) % 360
+    : manualPreviewHeading;
+  const activeDialDeg = hasSensorEvents
+    ? unwrappedDialDeg - magneticOffsetDeg
+    : -manualPreviewHeading;
+  // Signed turn delta from current heading to Qibla (-180..+180): positive = turn right, negative = turn left
+  const signedTurnDelta = shortestAngleDelta(qiblaBearing, activeHeading);
+  const absTurnDelta = Math.abs(signedTurnDelta);
+  const isAligned = absTurnDelta <= 5;
+  const facingCardinal = getCardinalDirectionLabel(activeHeading);
+
+  useEffect(() => {
+    if (hasSensorEvents && isAligned && !wasAlignedRef.current) {
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        try {
+          navigator.vibrate(25);
+        } catch {
+          // Ignore vibrate restriction
+        }
+      }
+    }
+    wasAlignedRef.current = isAligned;
+  }, [hasSensorEvents, isAligned]);
+
+  const compassPoints = useMemo(() => {
+    const isUrdu = language === 'ur';
+    return [
+      { label: isUrdu ? 'شمال' : 'N', sub: isUrdu ? 'N' : undefined, angle: 0, major: true, isNorth: true },
+      { label: isUrdu ? 'ش‌م' : 'NE', angle: 45, major: false, isNorth: false },
+      { label: isUrdu ? 'مشرق' : 'E', sub: isUrdu ? 'E' : undefined, angle: 90, major: true, isNorth: false },
+      { label: isUrdu ? 'ج‌م' : 'SE', angle: 135, major: false, isNorth: false },
+      { label: isUrdu ? 'جنوب' : 'S', sub: isUrdu ? 'S' : undefined, angle: 180, major: true, isNorth: false },
+      { label: isUrdu ? 'ج‌غ' : 'SW', angle: 225, major: false, isNorth: false },
+      { label: isUrdu ? 'مغرب' : 'W', sub: isUrdu ? 'W' : undefined, angle: 270, major: true, isNorth: false },
+      { label: isUrdu ? 'ش‌غ' : 'NW', angle: 315, major: false, isNorth: false },
+    ];
+  }, [language]);
+
+  const degreeTicks = useMemo(() => {
+    const list: Array<{ angle: number; major: boolean; medium: boolean }> = [];
+    for (let deg = 0; deg < 360; deg += 5) {
+      list.push({
+        angle: deg,
+        major: deg % 30 === 0,
+        medium: deg % 15 === 0,
+      });
+    }
+    return list;
+  }, []);
 
   const prayerRows: Array<{
     key: 'fajr' | 'sunrise' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
@@ -313,86 +485,342 @@ export const PrayerQiblaPanel: React.FC<PrayerQiblaPanelProps> = ({
 
       {/* Qibla Compass Card */}
       <section className="flex flex-col items-center justify-between gap-4 rounded-3xl border border-[#1C2420]/10 bg-[#FCFBF8] p-5 text-center dark:border-white/10 dark:bg-[#171D1A]">
-        <div>
+        <div className="space-y-1">
           <h3 className="inline-flex items-center gap-2 font-display text-2xl font-semibold text-[#1C2420] dark:text-[#F2F0E9]">
             <Compass className="h-5 w-5 text-[#B37D2E] dark:text-[#E7BE74]" aria-hidden="true" />
             <span>{tp.prayer.qiblaHeading}</span>
           </h3>
-          <p dir="ltr" className="mt-1 text-xs text-[#5E6A63] dark:text-[#9CA7A1] tabular-nums">
-            {tp.prayer.qiblaBearingLabel}: <strong>{Math.round(qiblaBearing)}°</strong>
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-[#5E6A63] dark:text-[#9CA7A1] tabular-nums">
+            <span dir="ltr">
+              {tp.prayer.qiblaBearingLabel}:{' '}
+              <strong className="text-[#1C2420] dark:text-[#F2F0E9]">
+                {qiblaBearing.toFixed(1)}° {qiblaCardinal}
+              </strong>
+            </span>
+            <span aria-hidden="true">·</span>
+            <span dir="ltr">
+              {tp.prayer.qiblaFacingLabel}:{' '}
+              <strong className="text-[#1C2420] dark:text-[#F2F0E9]">
+                {Math.round(activeHeading)}° {facingCardinal}
+              </strong>
+            </span>
+          </div>
+          <p dir="ltr" className="text-[11px] text-[#5E6A63] dark:text-[#9CA7A1] tabular-nums">
+            {tp.prayer.qiblaDistanceLabel}: {Math.round(distanceKm).toLocaleString()} km
+            {gpsAccuracyMeters !== null ? ` · ${tp.prayer.qiblaGpsAccuracyLabel} ±${gpsAccuracyMeters} m` : ''}
           </p>
         </div>
 
-        <div className="relative flex h-56 w-56 items-center justify-center">
-          <svg viewBox="0 0 220 220" className="h-full w-full">
+        {/* Live Moving Compass Dial */}
+        <div className="relative flex h-64 w-64 items-center justify-center select-none sm:h-72 sm:w-72">
+          {/* Outer Fixed Housing Ring + Top Lubber Marker (Phone Front) */}
+          <svg
+            viewBox="0 0 260 260"
+            className="pointer-events-none absolute inset-0 h-full w-full"
+            aria-hidden="true"
+          >
             <circle
-              cx="110"
-              cy="110"
-              r="98"
+              cx="130"
+              cy="130"
+              r="122"
               fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              className="text-[#1C2420]/15 dark:text-white/15"
+              strokeWidth={isAligned ? '3' : '1.5'}
+              className={
+                isAligned
+                  ? 'stroke-[#1F6A52] transition-colors duration-300 dark:stroke-[#7FD1B2]'
+                  : 'stroke-[#1C2420]/15 transition-colors duration-300 dark:stroke-white/15'
+              }
             />
             <circle
-              cx="110"
-              cy="110"
-              r="80"
+              cx="130"
+              cy="130"
+              r="116"
               fill="none"
-              stroke="currentColor"
-              strokeDasharray="3 6"
               strokeWidth="1"
-              className="text-[#B37D2E]/35 dark:text-[#E7BE74]/35"
+              className="stroke-[#1C2420]/8 dark:stroke-white/8"
             />
-            <text x="110" y="26" textAnchor="middle" className="fill-[#5E6A63] text-[12px] font-semibold dark:fill-[#AAB5AE]">N</text>
-            <text x="196" y="114" textAnchor="middle" className="fill-[#5E6A63] text-[11px] dark:fill-[#AAB5AE]">E</text>
-            <text x="110" y="201" textAnchor="middle" className="fill-[#5E6A63] text-[11px] dark:fill-[#AAB5AE]">S</text>
-            <text x="24" y="114" textAnchor="middle" className="fill-[#5E6A63] text-[11px] dark:fill-[#AAB5AE]">W</text>
+            {/* Fixed top phone-heading marker */}
+            <polygon
+              points="130,17 122,2 138,2"
+              className={
+                isAligned
+                  ? 'fill-[#1F6A52] transition-colors duration-300 dark:fill-[#7FD1B2]'
+                  : 'fill-[#B37D2E] transition-colors duration-300 dark:fill-[#E7BE74]'
+              }
+            />
           </svg>
 
+          {/* Moving Compass Rose Layer (Rotates opposite to phone heading so N/E/S/W track reality) */}
           <div
-            className="absolute inset-0 flex items-center justify-center transition-transform duration-300 ease-out"
-            style={{ transform: `rotate(${needleRotation}deg)` }}
+            className="absolute inset-0 will-change-transform"
+            style={{
+              transform: `rotate(${activeDialDeg}deg)`,
+              transition: hasSensorEvents ? 'transform 80ms linear' : 'transform 160ms ease-out',
+            }}
           >
-            <div className="relative flex h-44 w-6 flex-col items-center">
-              <div
-                className={`flex h-9 w-9 items-center justify-center rounded-full shadow-md ${
-                  isAligned
-                    ? 'bg-[#1F6A52] text-white dark:bg-[#7FD1B2] dark:text-[#111614]'
-                    : 'bg-[#B37D2E] text-white dark:bg-[#E7BE74] dark:text-[#161C19]'
-                }`}
-              >
-                <Navigation className="h-4 w-4" aria-hidden="true" />
-              </div>
-              <div className="h-14 w-1 rounded-full bg-gradient-to-b from-[#B37D2E] to-[#B37D2E]/20 dark:from-[#E7BE74] dark:to-[#E7BE74]/20" />
-            </div>
+            <svg viewBox="0 0 260 260" className="h-full w-full">
+              {/* Subtle inner rings */}
+              <circle
+                cx="130"
+                cy="130"
+                r="109"
+                fill="none"
+                strokeWidth="1"
+                className="stroke-[#1C2420]/10 dark:stroke-white/10"
+              />
+              <circle
+                cx="130"
+                cy="130"
+                r="72"
+                fill="none"
+                strokeDasharray="2 5"
+                strokeWidth="1"
+                className="stroke-[#B37D2E]/30 dark:stroke-[#E7BE74]/25"
+              />
+
+              {/* Degree Tick Marks */}
+              {degreeTicks.map((tick) => {
+                const rad = ((tick.angle - 90) * Math.PI) / 180;
+                const outerR = 109;
+                const innerR = tick.major ? 98 : tick.medium ? 102 : 105;
+                const isNorthTick = tick.angle === 0;
+                return (
+                  <line
+                    key={tick.angle}
+                    x1={130 + innerR * Math.cos(rad)}
+                    y1={130 + innerR * Math.sin(rad)}
+                    x2={130 + outerR * Math.cos(rad)}
+                    y2={130 + outerR * Math.sin(rad)}
+                    strokeWidth={isNorthTick ? 2.6 : tick.major ? 1.8 : 1}
+                    strokeLinecap="round"
+                    className={
+                      isNorthTick
+                        ? 'stroke-[#C04A3A] dark:stroke-[#F08A7B]'
+                        : tick.major
+                          ? 'stroke-[#1C2420]/55 dark:stroke-white/55'
+                          : 'stroke-[#1C2420]/22 dark:stroke-white/22'
+                    }
+                  />
+                );
+              })}
+
+              {/* Small red North pointer notch on rim */}
+              <polygon
+                points="130,21 125.5,29 134.5,29"
+                className="fill-[#C04A3A] dark:fill-[#F08A7B]"
+              />
+
+              {/* Subtle crosshairs connecting N-S and E-W */}
+              <line x1="130" y1="54" x2="130" y2="206" strokeWidth="0.75" className="stroke-[#1C2420]/10 dark:stroke-white/10" />
+              <line x1="54" y1="130" x2="206" y2="130" strokeWidth="0.75" className="stroke-[#1C2420]/10 dark:stroke-white/10" />
+
+              {/* Moving N / E / S / W and NE / SE / SW / NW labels kept upright for easy reading */}
+              {compassPoints.map((pt) => {
+                const rad = ((pt.angle - 90) * Math.PI) / 180;
+                const labelR = pt.major ? 84 : 86;
+                const x = 130 + labelR * Math.cos(rad);
+                const y = 130 + labelR * Math.sin(rad);
+                return (
+                  <g key={pt.angle} transform={`rotate(${-activeDialDeg} ${x} ${y})`}>
+                    <text
+                      x={x}
+                      y={pt.sub ? y - 3 : y}
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      className={
+                        pt.isNorth
+                          ? 'fill-[#C04A3A] text-[14px] font-bold dark:fill-[#F08A7B]'
+                          : pt.major
+                            ? 'fill-[#1C2420] text-[12px] font-bold dark:fill-[#F2F0E9]'
+                            : 'fill-[#5E6A63] text-[9px] font-semibold dark:fill-[#9CA7A1]'
+                      }
+                    >
+                      {pt.label}
+                    </text>
+                    {pt.sub && (
+                      <text
+                        x={x}
+                        y={y + 8}
+                        textAnchor="middle"
+                        dominantBaseline="central"
+                        className="fill-[#5E6A63] text-[8px] font-semibold dark:fill-[#9CA7A1]"
+                      >
+                        {pt.sub}
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+
+              {/* Prominent Qibla Arrow fixed to true Qibla bearing on the rotating rose */}
+              <g transform={`rotate(${qiblaBearing} 130 130)`}>
+                {/* Subtle opposite tail */}
+                <line
+                  x1="130"
+                  y1="130"
+                  x2="130"
+                  y2="168"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  className={
+                    isAligned
+                      ? 'stroke-[#1F6A52]/30 dark:stroke-[#7FD1B2]/30'
+                      : 'stroke-[#B37D2E]/30 dark:stroke-[#E7BE74]/30'
+                  }
+                />
+                {/* Main arrow shaft */}
+                <line
+                  x1="130"
+                  y1="130"
+                  x2="130"
+                  y2="46"
+                  strokeWidth="4.5"
+                  strokeLinecap="round"
+                  className={
+                    isAligned
+                      ? 'stroke-[#1F6A52] transition-colors duration-300 dark:stroke-[#7FD1B2]'
+                      : 'stroke-[#B37D2E] transition-colors duration-300 dark:stroke-[#E7BE74]'
+                  }
+                />
+                {/* Bold arrow head */}
+                <polygon
+                  points="130,30 119,53 130,47 141,53"
+                  className={
+                    isAligned
+                      ? 'fill-[#1F6A52] transition-colors duration-300 dark:fill-[#7FD1B2]'
+                      : 'fill-[#B37D2E] transition-colors duration-300 dark:fill-[#E7BE74]'
+                  }
+                />
+                {/* Kaaba emblem at the tip */}
+                <rect
+                  x="122"
+                  y="14"
+                  width="16"
+                  height="16"
+                  rx="3"
+                  className="fill-[#1C2420] stroke-[#E7BE74] stroke-[1.5] dark:fill-[#0E1311]"
+                />
+                <rect x="122" y="18.5" width="16" height="2.6" className="fill-[#E7BE74]" />
+              </g>
+            </svg>
           </div>
 
-          <div className="absolute flex h-12 w-12 items-center justify-center rounded-full border border-[#1C2420]/10 bg-[#FCFBF8] text-[10px] font-semibold text-[#1C2420] shadow-xs dark:border-white/10 dark:bg-[#111614] dark:text-[#F2F0E9]">
-            <span dir="rtl" lang="ar" className="font-arabic text-base text-[#B37D2E] dark:text-[#E7BE74]">
-              الْقِبْلَة
-            </span>
+          {/* Center Pivot Medallion */}
+          <div className="pointer-events-none relative flex h-11 w-11 items-center justify-center rounded-full border border-[#1C2420]/12 bg-[#FCFBF8] shadow-xs dark:border-white/12 dark:bg-[#111614]">
+            <svg
+              viewBox="0 0 24 24"
+              className={`h-5 w-5 ${
+                isAligned
+                  ? 'fill-[#1F6A52] dark:fill-[#7FD1B2]'
+                  : 'fill-[#B37D2E] dark:fill-[#E7BE74]'
+              }`}
+              style={{
+                transform: `rotate(${qiblaBearing + activeDialDeg}deg)`,
+                transition: hasSensorEvents ? 'transform 80ms linear' : 'transform 160ms ease-out',
+              }}
+              aria-hidden="true"
+            >
+              <polygon points="12,3 17.5,19 12,15.5 6.5,19" />
+            </svg>
           </div>
         </div>
 
-        <div className="space-y-2">
-          {isAligned && (
-            <p className="text-xs font-semibold text-[#1F6A52] dark:text-[#7FD1B2]">
-              {tp.prayer.qiblaAligned}
-            </p>
+        {/* One-line Qibla arrow explanation */}
+        <p className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-[#1C2420] dark:text-[#F2F0E9]">
+          <span
+            aria-hidden="true"
+            className={`inline-block h-2.5 w-2.5 rotate-45 rounded-[2px] ${
+              isAligned
+                ? 'bg-[#1F6A52] dark:bg-[#7FD1B2]'
+                : 'bg-[#B37D2E] dark:bg-[#E7BE74]'
+            }`}
+          />
+          <span>{tp.prayer.qiblaArrowLegend}</span>
+        </p>
+
+        {/* Alignment / Live Turn Cue */}
+        <p
+          className={`text-sm font-semibold tabular-nums ${
+            isAligned
+              ? 'text-[#1F6A52] dark:text-[#7FD1B2]'
+              : 'text-[#9A651D] dark:text-[#E7BE74]'
+          }`}
+        >
+          {isAligned
+            ? tp.prayer.qiblaAligned
+            : `${signedTurnDelta > 0 ? tp.prayer.qiblaTurnRight : tp.prayer.qiblaTurnLeft} ${Math.round(absTurnDelta)}°`}
+        </p>
+
+        {/* Controls */}
+        <div className="w-full space-y-2.5">
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleEnableCompass()}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#B37D2E]/35 bg-[#C4882E]/10 px-4 text-xs font-semibold text-[#9A651D] transition-colors hover:bg-[#C4882E]/18 dark:border-[#E7BE74]/35 dark:bg-[#E7BE74]/12 dark:text-[#E7BE74]"
+            >
+              <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>
+                {compassActive && hasSensorEvents
+                  ? tp.prayer.qiblaLiveCompass
+                  : tp.prayer.qiblaEnableCompass}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowCalibration((prev) => !prev)}
+              aria-expanded={showCalibration}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#1C2420]/15 px-3 text-xs font-medium text-[#4F5A54] transition-colors hover:bg-[#1C2420]/5 dark:border-white/15 dark:text-[#AAB5AE] dark:hover:bg-white/5"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{tp.prayer.qiblaCalibrateLabel}</span>
+            </button>
+          </div>
+
+          {!hasSensorEvents && (
+            <div className="mx-auto max-w-xs space-y-1 pt-1">
+              <label
+                htmlFor="qibla-preview-heading"
+                className="flex items-center justify-between text-[11px] text-[#5E6A63] dark:text-[#9CA7A1] tabular-nums"
+              >
+                <span>{tp.prayer.qiblaManualHeadingLabel}</span>
+                <span>{Math.round(manualPreviewHeading)}° {facingCardinal}</span>
+              </label>
+              <input
+                id="qibla-preview-heading"
+                type="range"
+                min={0}
+                max={359}
+                value={manualPreviewHeading}
+                onChange={(e) => setManualPreviewHeading(Number(e.target.value))}
+                className="w-full accent-[#B37D2E] dark:accent-[#E7BE74]"
+              />
+            </div>
           )}
-          <button
-            type="button"
-            onClick={() => void handleEnableCompass()}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#B37D2E]/35 bg-[#C4882E]/10 px-4 text-xs font-semibold text-[#9A651D] transition-colors hover:bg-[#C4882E]/18 dark:border-[#E7BE74]/35 dark:bg-[#E7BE74]/12 dark:text-[#E7BE74]"
-          >
-            <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>
-              {compassActive ? tp.prayer.qiblaLiveCompass : tp.prayer.qiblaEnableCompass}
-            </span>
-          </button>
-          <p className="max-w-xs text-[11px] leading-relaxed text-[#5E6A63] dark:text-[#9CA7A1]">
-            {tp.prayer.qiblaStaticNote}
+
+          {showCalibration && (
+            <div className="mx-auto max-w-xs space-y-1 rounded-xl border border-[#1C2420]/10 bg-white/70 p-3 dark:border-white/10 dark:bg-[#111614]/70">
+              <div className="flex items-center justify-between text-[11px] font-medium text-[#4F5A54] dark:text-[#AAB5AE] tabular-nums">
+                <label htmlFor="qibla-mag-offset">{tp.prayer.qiblaCalibrateLabel}</label>
+                <span>{magneticOffsetDeg > 0 ? `+${magneticOffsetDeg}` : magneticOffsetDeg}°</span>
+              </div>
+              <input
+                id="qibla-mag-offset"
+                type="range"
+                min={-25}
+                max={25}
+                step={0.5}
+                value={magneticOffsetDeg}
+                onChange={(e) => setMagneticOffsetDeg(Number(e.target.value))}
+                className="w-full accent-[#1F6A52] dark:accent-[#7FD1B2]"
+              />
+            </div>
+          )}
+
+          <p className="mx-auto max-w-xs text-[11px] leading-relaxed text-[#5E6A63] dark:text-[#9CA7A1]">
+            {sensorIsRelative && hasSensorEvents
+              ? tp.prayer.qiblaRelativeSensorNote
+              : tp.prayer.qiblaStaticNote}
           </p>
         </div>
       </section>

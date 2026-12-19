@@ -87,7 +87,7 @@ define(['./workbox-afac4cd2'], (function (workbox) { 'use strict';
     "revision": "aadab9ad87cda9e892fe320cc87333aa"
   }, {
     "url": "index.html",
-    "revision": "f2ed070f5999eb369cb192c78c19547a"
+    "revision": "ce2f14548ccd1a54ba59147c69634a2a"
   }, {
     "url": "favicon.png",
     "revision": "64d77cbed453ff5fb6b413c7594ca160"
@@ -104,19 +104,25 @@ define(['./workbox-afac4cd2'], (function (workbox) { 'use strict';
     "url": "assets/purify.es-BE41VYJF.js",
     "revision": null
   }, {
-    "url": "assets/index.es-CwQnR_Se.js",
+    "url": "assets/index.es-C64sPppF.js",
     "revision": null
   }, {
-    "url": "assets/index-nhLIWnt-.js",
+    "url": "assets/index-DBe7OHi1.js",
     "revision": null
   }, {
-    "url": "assets/index-Cd-hIrMQ.css",
+    "url": "assets/index-BFcMdFwM.css",
     "revision": null
   }, {
-    "url": "assets/html2canvas-C2CAdNpp.js",
+    "url": "assets/html2canvas-hEwzVRT0.js",
     "revision": null
   }, {
     "url": "assets/aistudio/image_1d9ae2a0-1_0e3e514e.jpg",
+    "revision": null
+  }, {
+    "url": "assets/aistudio/Screenshot_20261219_235827_Chrome_a87e772b.jpg",
+    "revision": null
+  }, {
+    "url": "assets/aistudio/Screenshot_20261219_235811_Chrome_3dfbe0bb.jpg",
     "revision": null
   }, {
     "url": "assets/aistudio/Screenshot_20261212_104417_Wa_i___df666426.jpg",

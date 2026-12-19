@@ -156,19 +156,69 @@ export function calculatePrayerTimes(
   };
 }
 
+const KAABA_LAT = 21.422487;
+const KAABA_LNG = 39.826206;
+
 /**
- * Calculates Qibla bearing in degrees clockwise from true North (0..360) toward the Kaaba.
+ * Calculates Qibla initial great-circle bearing in degrees clockwise from true North (0..360) toward the Kaaba.
  */
 export function calculateQiblaBearing(latitude: number, longitude: number): number {
-  const kaabaLat = 21.422487 * DEG_TO_RAD;
-  const kaabaLng = 39.826206 * DEG_TO_RAD;
+  const kaabaLat = KAABA_LAT * DEG_TO_RAD;
   const lat = latitude * DEG_TO_RAD;
-  const deltaLng = kaabaLng - longitude * DEG_TO_RAD;
+  const deltaLng = (KAABA_LNG - longitude) * DEG_TO_RAD;
 
-  const y = Math.sin(deltaLng);
+  const y = Math.sin(deltaLng) * Math.cos(kaabaLat);
   const x =
-    Math.cos(lat) * Math.tan(kaabaLat) - Math.sin(lat) * Math.cos(deltaLng);
+    Math.cos(lat) * Math.sin(kaabaLat) -
+    Math.sin(lat) * Math.cos(kaabaLat) * Math.cos(deltaLng);
+  if (Math.abs(x) < 1e-12 && Math.abs(y) < 1e-12) {
+    return 0;
+  }
   return fixAngle(Math.atan2(y, x) * RAD_TO_DEG);
+}
+
+/**
+ * Calculates great-circle distance in kilometers from the given coordinates to the Kaaba.
+ */
+export function calculateDistanceToKaabaKm(latitude: number, longitude: number): number {
+  const earthRadiusKm = 6371.0088;
+  const phi1 = latitude * DEG_TO_RAD;
+  const phi2 = KAABA_LAT * DEG_TO_RAD;
+  const deltaPhi = (KAABA_LAT - latitude) * DEG_TO_RAD;
+  const deltaLambda = (KAABA_LNG - longitude) * DEG_TO_RAD;
+
+  const sinHalfPhi = Math.sin(deltaPhi / 2);
+  const sinHalfLambda = Math.sin(deltaLambda / 2);
+  const a =
+    sinHalfPhi * sinHalfPhi +
+    Math.cos(phi1) * Math.cos(phi2) * sinHalfLambda * sinHalfLambda;
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
+  return earthRadiusKm * c;
+}
+
+const COMPASS_POINTS_16 = [
+  'N',
+  'NNE',
+  'NE',
+  'ENE',
+  'E',
+  'ESE',
+  'SE',
+  'SSE',
+  'S',
+  'SSW',
+  'SW',
+  'WSW',
+  'W',
+  'WNW',
+  'NW',
+  'NNW',
+] as const;
+
+export function getCardinalDirectionLabel(bearingDeg: number): string {
+  const normalized = fixAngle(bearingDeg);
+  const index = Math.round(normalized / 22.5) % 16;
+  return COMPASS_POINTS_16[index];
 }
 
 export function getNextPrayerInfo(

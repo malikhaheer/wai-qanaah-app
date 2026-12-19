@@ -1298,6 +1298,45 @@ export function App() {
               onWriteFirstEntry={() => handleOpenComposer('tadabbur')}
             />
 
+            {/* Nightly Muhasabah Check-in Card (Always visible on home page) */}
+            <section
+              aria-label={tp.muhasabah.modalTitle}
+              className="rounded-2xl border border-[#5A4E82]/22 bg-gradient-to-r from-[#5A4E82]/[0.09] via-[#5A4E82]/[0.04] to-[#FCFBF8] p-4 sm:p-5 dark:border-[#BEB0E8]/22 dark:from-[#BEB0E8]/[0.12] dark:via-[#BEB0E8]/[0.05] dark:to-[#171D1A]"
+            >
+              <div className="flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#5A4E82]/15 text-[#5A4E82] dark:bg-[#BEB0E8]/15 dark:text-[#BEB0E8]">
+                    <MoonStar className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="font-display text-lg font-semibold text-[#1C2420] dark:text-[#F2F0E9]">
+                        {tp.muhasabah.modalTitle}
+                      </h2>
+                      {trialPack.lastMuhasabahDateKey === todayDateKey && (
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#1F6A52] dark:text-[#7FD1B2]">
+                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{tp.muhasabah.completedTodayBadge}</span>
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-xs leading-relaxed text-[#4F5A54] dark:text-[#AAB5AE]">
+                      {tp.muhasabah.modalSubtitle}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setMuhasabahOpen(true)}
+                  className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#5A4E82] px-4 py-2 text-xs font-semibold text-[#F7F6F2] transition-colors hover:bg-[#493F6B] dark:bg-[#BEB0E8] dark:text-[#161C19] dark:hover:bg-[#CFC4F0] whitespace-nowrap"
+                >
+                  <MoonStar className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{tp.muhasabah.ctaLabel}</span>
+                </button>
+              </div>
+            </section>
+
             {/* Daily Worship Strip — Zikr, Namaz, Surah Al-Kahf, Adhkar, Prayer & Qibla, Hijri Calendar */}
             <section aria-label={t.worship.heading} className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
               {/* Daily Zikr Quick Card */}

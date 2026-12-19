@@ -108,7 +108,16 @@ export interface TrialPackStrings {
     qiblaLiveCompass: string;
     qiblaEnableCompass: string;
     qiblaStaticNote: string;
+    qiblaArrowLegend: string;
     qiblaAligned: string;
+    qiblaTurnLeft: string;
+    qiblaTurnRight: string;
+    qiblaFacingLabel: string;
+    qiblaDistanceLabel: string;
+    qiblaRelativeSensorNote: string;
+    qiblaGpsAccuracyLabel: string;
+    qiblaCalibrateLabel: string;
+    qiblaManualHeadingLabel: string;
     fajr: string;
     sunrise: string;
     dhuhr: string;
@@ -306,8 +315,17 @@ const EN: TrialPackStrings = {
     qiblaBearingLabel: 'Bearing from North',
     qiblaLiveCompass: 'Live compass active',
     qiblaEnableCompass: 'Enable Live Compass',
-    qiblaStaticNote: 'Point the top of your phone toward North to align with the Qibla needle.',
+    qiblaStaticNote: 'Hold phone flat and turn until the arrow meets the top marker.',
+    qiblaArrowLegend: 'This arrow points directly to the Qibla (Kaaba).',
     qiblaAligned: 'Aligned with Qibla',
+    qiblaTurnLeft: 'Turn left',
+    qiblaTurnRight: 'Turn right',
+    qiblaFacingLabel: 'Heading',
+    qiblaDistanceLabel: 'Distance to Makkah',
+    qiblaRelativeSensorNote: 'Move phone in a figure-8 to calibrate magnetic North.',
+    qiblaGpsAccuracyLabel: 'GPS accuracy',
+    qiblaCalibrateLabel: 'Magnetic offset',
+    qiblaManualHeadingLabel: 'Preview compass turn',
     fajr: 'Fajr',
     sunrise: 'Sunrise',
     dhuhr: 'Dhuhr',
@@ -505,8 +523,17 @@ const UR: TrialPackStrings = {
     qiblaBearingLabel: 'شمال سے زاویہ',
     qiblaLiveCompass: 'لائیو کمپاس فعال ہے',
     qiblaEnableCompass: 'لائیو کمپاس چلائیں',
-    qiblaStaticNote: 'قبلہ سوئی کی درست سمت دیکھنے کے لیے فون کا اوپری حصہ شمال کی طرف رکھیں۔',
+    qiblaStaticNote: 'فون کو سیدھا رکھ کر گھمائیں جب تک تیر اوپر والے نشان سے نہ مل جائے۔',
+    qiblaArrowLegend: 'یہ تیر براہِ راست قبلہ (کعبہ شریف) کی سمت بتاتا ہے۔',
     qiblaAligned: 'قبلہ کی سمت درست ہے',
+    qiblaTurnLeft: 'بائیں مڑیں',
+    qiblaTurnRight: 'دائیں مڑیں',
+    qiblaFacingLabel: 'موجودہ رخ',
+    qiblaDistanceLabel: 'مکہ مکرمہ سے فاصلہ',
+    qiblaRelativeSensorNote: 'درست شمال کے لیے فون کو 8 کی شکل میں ہلائیں۔',
+    qiblaGpsAccuracyLabel: 'GPS درستگی',
+    qiblaCalibrateLabel: 'مقناطیسی ایڈجسٹمنٹ',
+    qiblaManualHeadingLabel: 'کمپاس کا رخ آزمائیں',
     fajr: 'فجر',
     sunrise: 'طلوع آفتاب',
     dhuhr: 'ظہر',
