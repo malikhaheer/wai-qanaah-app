@@ -542,7 +542,7 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
 
   return (
     <MotionConfig reducedMotion="user">
-    <div className="space-y-6">
+    <div className="w-full max-w-full min-w-0 space-y-6 overflow-x-clip">
       <div>
         <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#1C2420] dark:text-[#F2F0E9]">
           {t.worship.heading}
@@ -755,9 +755,9 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
             </section>
           )}
 
-          <div className="grid gap-6 lg:grid-cols-12">
+          <div className="grid min-w-0 gap-6 lg:grid-cols-12">
             {/* Interactive Counter Card */}
-            <section className="relative overflow-hidden rounded-3xl border border-[#1F6A52]/20 bg-[#FCFBF8] p-6 sm:p-8 lg:col-span-7 dark:border-[#7FD1B2]/20 dark:bg-[#171D1A]">
+            <section className="relative min-w-0 overflow-hidden rounded-3xl border border-[#1F6A52]/20 bg-[#FCFBF8] p-5 sm:p-8 lg:col-span-7 dark:border-[#7FD1B2]/20 dark:bg-[#171D1A]">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#1F6A52]/12 via-[#1E6E68]/5 to-transparent dark:from-[#7FD1B2]/12 dark:to-transparent"
@@ -791,14 +791,14 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
               <p
                 dir="rtl"
                 lang="ar"
-                className="mt-6 font-arabic text-3xl sm:text-4xl font-semibold text-[#1F6A52] dark:text-[#8FDCC0]"
+                className="mt-6 max-w-full break-words font-arabic text-3xl sm:text-4xl font-semibold leading-relaxed text-[#1F6A52] dark:text-[#8FDCC0]"
               >
                 {activeZikr.arabic}
               </p>
-              <p className="mt-2 font-display text-xl font-semibold text-[#1C2420] dark:text-[#F2F0E9]">
+              <p className="mt-2 max-w-full break-words font-display text-xl font-semibold text-[#1C2420] dark:text-[#F2F0E9]">
                 {activeZikr.transliteration}
               </p>
-              <p className="mt-0.5 text-xs text-[#5E6A63] dark:text-[#9CA7A1]">
+              <p className="mt-0.5 max-w-full break-words text-xs text-[#5E6A63] dark:text-[#9CA7A1]">
                 {isUrdu ? activeZikr.meaningUr : activeZikr.meaningEn}
               </p>
 
@@ -1007,7 +1007,7 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
 
                   <form
                     onSubmit={handleManualFormSubmit}
-                    className="flex min-w-[180px] flex-1 items-center gap-2"
+                    className="flex min-w-0 w-full flex-1 items-center gap-2 sm:min-w-[180px]"
                   >
                     <input
                       type="number"
@@ -1034,10 +1034,10 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
           </section>
 
           {/* Right Column: Phrase Selector + Reminder Settings */}
-          <div className="space-y-6 lg:col-span-5">
+          <div className="min-w-0 space-y-6 lg:col-span-5">
             {/* Zikr List + Add Custom */}
-            <section className="rounded-3xl border border-[#1C2420]/10 bg-[#FCFBF8] p-5 dark:border-white/10 dark:bg-[#171D1A]">
-              <div className="flex items-center justify-between gap-3">
+            <section className="min-w-0 overflow-hidden rounded-3xl border border-[#1C2420]/10 bg-[#FCFBF8] p-4 sm:p-5 dark:border-white/10 dark:bg-[#171D1A]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-display text-xl font-semibold text-[#1C2420] dark:text-[#F2F0E9]">
                   {t.worship.tabZikr}
                 </h2>
@@ -1048,19 +1048,19 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
                       ? closeCustomForm()
                       : openCreateCustomForm()
                   }
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#1F6A52]/25 px-3 py-1.5 text-xs font-medium text-[#1F6A52] transition-colors hover:bg-[#1F6A52]/8 dark:border-[#7FD1B2]/30 dark:text-[#7FD1B2] whitespace-nowrap"
+                  className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-[#1F6A52]/25 px-3 py-1.5 text-xs font-medium text-[#1F6A52] transition-colors hover:bg-[#1F6A52]/8 dark:border-[#7FD1B2]/30 dark:text-[#7FD1B2] whitespace-nowrap"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{t.worship.zikrAddCustom}</span>
                 </button>
               </div>
 
-              <div className="mt-4 space-y-2">
+              <div className="mt-4 min-w-0 space-y-2">
                 {worship.zikrItems.map((item) => {
                   const isActive = item.id === activeZikr.id;
                   const done = item.count >= item.target;
                   return (
-                    <div key={item.id} className="flex items-center gap-1.5">
+                    <div key={item.id} className="flex min-w-0 items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() =>
@@ -1069,17 +1069,17 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
                             activeZikrId: item.id,
                           }))
                         }
-                        className={`flex min-h-[48px] flex-1 items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 text-start transition-colors ${
+                        className={`flex min-h-[48px] min-w-0 flex-1 items-center justify-between gap-2.5 overflow-hidden rounded-2xl border px-3.5 py-2.5 text-start transition-colors ${
                           isActive
                             ? 'border-[#1F6A52] bg-[#1F6A52]/10 dark:border-[#7FD1B2] dark:bg-[#7FD1B2]/12'
                             : 'border-[#1C2420]/10 hover:bg-[#1C2420]/[0.03] dark:border-white/10 dark:hover:bg-white/[0.03]'
                         }`}
                       >
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold text-[#1C2420] dark:text-[#F2F0E9]">
                             {item.transliteration}
                             {item.isCustom && (
-                              <span className="ms-2 text-[11px] font-medium text-[#1F6A52] dark:text-[#7FD1B2]">
+                              <span className="ms-1.5 text-[11px] font-medium text-[#1F6A52] dark:text-[#7FD1B2]">
                                 · {t.worship.zikrCustomLabel}
                               </span>
                             )}
@@ -1104,12 +1104,12 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
                       </button>
 
                       {item.isCustom && (
-                        <>
+                        <div className="flex shrink-0 items-center gap-0.5">
                           <button
                             type="button"
                             onClick={() => openEditCustomForm(item)}
                             aria-label={t.worship.zikrEditCustom}
-                            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#35403A] hover:bg-[#1C2420]/5 dark:text-[#CBD3CE] dark:hover:bg-white/5"
+                            className="flex min-h-[40px] min-w-[38px] items-center justify-center rounded-xl text-[#35403A] hover:bg-[#1C2420]/5 dark:text-[#CBD3CE] dark:hover:bg-white/5"
                           >
                             <Pencil className="h-4 w-4" aria-hidden="true" />
                           </button>
@@ -1117,11 +1117,11 @@ export const WorshipView: React.FC<WorshipViewProps> = ({
                             type="button"
                             onClick={() => handleDeleteCustomZikr(item.id)}
                             aria-label={t.actions.delete}
-                            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#8C3B32] hover:bg-[#8C3B32]/10 dark:text-[#E59C94]"
+                            className="flex min-h-[40px] min-w-[38px] items-center justify-center rounded-xl text-[#8C3B32] hover:bg-[#8C3B32]/10 dark:text-[#E59C94]"
                           >
                             <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </button>
-                        </>
+                        </div>
                       )}
                     </div>
                   );

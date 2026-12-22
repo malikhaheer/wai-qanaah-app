@@ -882,7 +882,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#F4F7F3] via-[#F7F6F2] to-[#F3EFE8] text-[#1C2420] transition-colors duration-200 dark:from-[#0E1512] dark:via-[#111614] dark:to-[#131513] dark:text-[#EBEAE4]">
+    <div className="min-h-screen w-full overflow-x-clip bg-gradient-to-b from-[#F4F7F3] via-[#F7F6F2] to-[#F3EFE8] text-[#1C2420] transition-colors duration-200 dark:from-[#0E1512] dark:via-[#111614] dark:to-[#131513] dark:text-[#EBEAE4]">
       <TopBar
         language={settings.language}
         activeTab={activeTab}
