@@ -96,7 +96,7 @@ export const ReflectionWidget: React.FC<ReflectionWidgetProps> = ({
       `${t.appName} · وَعْيٌ وَقَنَاعَةٌ`,
       `${catTr.label} (${cat.arabicLabel})`,
       '',
-      entry.title,
+      entry.title || '',
       entry.surahReference ? entry.surahReference : '',
       entry.body,
       entry.lessonLearned ? `${t.widget.whatTaughtMe}: ${entry.lessonLearned}` : '',
@@ -293,9 +293,11 @@ export const ReflectionWidget: React.FC<ReflectionWidgetProps> = ({
                   </div>
                 )}
 
-                <h2 className="font-display wq-read-hero-title font-semibold leading-[1.2] tracking-tight text-[#1C2420] dark:text-[#F4F2EC] [text-wrap:balance]">
-                  {entry.title}
-                </h2>
+                {entry.title && (
+                  <h2 className="font-display wq-read-hero-title font-semibold leading-[1.2] tracking-tight text-[#1C2420] dark:text-[#F4F2EC] [text-wrap:balance]">
+                    {entry.title}
+                  </h2>
+                )}
 
                 {entry.body && (
                   <p className="mt-4 wq-read-body leading-[1.75] text-[#35403A] dark:text-[#CBD3CE]">

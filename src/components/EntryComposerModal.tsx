@@ -1,6 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AudioLines, Check, Lock, Mic, MicOff, Square, Trash2, X } from 'lucide-react';
+import { ArrowLeft, AudioLines, Check, Lock, Mic, MicOff, Square, Trash2, X } from 'lucide-react';
 import { CATEGORY_LIST, CATEGORY_REGISTRY } from '../config/categories';
+import {
+  LETTER_PAGES,
+  getLetterPageById,
+  getLetterPageLabel,
+  getSavedPreferredLetterPageId,
+  savePreferredLetterPageId,
+} from '../config/letterPages';
 import { DictationLocale, useVoiceTools } from '../hooks/useVoiceTools';
 import { getTranslations } from '../i18n/translations';
 import {
@@ -16,6 +23,7 @@ import {
   VoiceNoteMeta,
 } from '../types/journal';
 import { AmbientSoundControl } from './AmbientSoundControl';
+import { LetterStationerySheet } from './LetterStationerySheet';
 import { VoiceNotePlayer } from './VoiceNotePlayer';
 import { PhotoAttachmentsSection } from '../trialPack/PhotoAttachmentsSection';
 import { deletePhotoBlob, deletePhotoBlobs } from '../trialPack/photoStorage';
@@ -104,6 +112,7 @@ export const EntryComposerModal: React.FC<EntryComposerModalProps> = ({
   const [duaText, setDuaText] = useState('');
   const [pureIntentionNote, setPureIntentionNote] = useState('');
   const [memoryContext, setMemoryContext] = useState('');
+  const [letterPageId, setLetterPageId] = useState<string>(() => getSavedPreferredLetterPageId());
   const [voiceNotes, setVoiceNotes] = useState<VoiceNoteMeta[]>([]);
   const [tags, setTags] = useState<string[]>([]);
   const [heartState, setHeartState] = useState<HeartStateId | undefined>(undefined);
@@ -182,6 +191,7 @@ export const EntryComposerModal: React.FC<EntryComposerModalProps> = ({
       setDuaText(editingEntry.duaText ?? '');
       setPureIntentionNote(editingEntry.pureIntentionNote ?? '');
       setMemoryContext(editingEntry.memoryContext ?? '');
+      setLetterPageId(editingEntry.letterPageId ?? getSavedPreferredLetterPageId());
       setVoiceNotes(editingEntry.voiceNotes ?? []);
       setTags(editingEntry.tags ?? []);
       setHeartState(editingEntry.heartState);
@@ -200,6 +210,7 @@ export const EntryComposerModal: React.FC<EntryComposerModalProps> = ({
       setDuaText('');
       setPureIntentionNote('');
       setMemoryContext('');
+      setLetterPageId(getSavedPreferredLetterPageId());
       setVoiceNotes([]);
       setTags([]);
       setHeartState(undefined);
@@ -353,8 +364,31 @@ export const EntryComposerModal: React.FC<EntryComposerModalProps> = ({
       }
     }
 
-    const trimmedTitle = title.trim();
     const trimmedBody = body.trim();
+    if (category === 'letter_to_allah') {
+      if (!trimmedBody) {
+        setErrorMsg(t.composer.errorNoBody);
+        return;
+      }
+      savePreferredLetterPageId(letterPageId);
+      onSave(
+        {
+          category: 'letter_to_allah',
+          title: '',
+          body: trimmedBody,
+          letterPageId,
+          includeInWidget: editingEntry?.includeInWidget ?? false,
+          isPrivate: editingEntry?.isPrivate ?? false,
+          isFavorite: editingEntry?.isFavorite ?? false,
+          isStarter: false,
+        },
+        editingEntry?.id
+      );
+      onClose();
+      return;
+    }
+
+    const trimmedTitle = title.trim();
     if (!trimmedTitle) {
       setErrorMsg(t.composer.errorNoTitle);
       return;
@@ -466,6 +500,130 @@ export const EntryComposerModal: React.FC<EntryComposerModalProps> = ({
       </div>
     );
   };
+
+  if (category === 'letter_to_allah') {
+    const selectedPage = getLetterPageById(letterPageId);
+    const isUrdu = language === 'ur';
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="letter-composer-title"
+        className="fixed inset-0 z-50 flex h-[100dvh] w-full flex-col bg-[#F1ECE3] dark:bg-[#101513]"
+      >
+        <form
+          onSubmit={(e) => void handleSubmit(e)}
+          className="flex h-full w-full flex-col overflow-hidden"
+        >
+          {/* Minimal Sticky Top Bar */}
+          <header className="flex shrink-0 items-center justify-between gap-2 border-b border-[#1C2420]/10 bg-[#FCFBF8]/95 px-2.5 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur-md sm:px-5 dark:border-white/10 dark:bg-[#151B18]/95">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleCloseSafely}
+                aria-label={t.actions.close}
+                className="flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-xl text-[#4E5A53] transition-colors hover:bg-[#1C2420]/5 hover:text-[#1C2420] dark:text-[#A8B3AC] dark:hover:bg-white/5 dark:hover:text-[#F2F0E9]"
+              >
+                <ArrowLeft className={`h-5 w-5 ${isUrdu ? 'rotate-180' : ''}`} aria-hidden="true" />
+              </button>
+              <div className="flex min-w-0 items-baseline gap-2">
+                <h2
+                  id="letter-composer-title"
+                  className="truncate font-display text-lg sm:text-xl font-semibold text-[#1C2420] dark:text-[#F2F0E9]"
+                >
+                  {activeCategoryTr.label}
+                </h2>
+                <span
+                  dir="rtl"
+                  lang="ar"
+                  className="hidden sm:inline shrink-0 font-arabic text-base text-[#7A5C38] dark:text-[#DFC298]"
+                >
+                  {CATEGORY_REGISTRY.letter_to_allah.arabicLabel}
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="inline-flex min-h-[38px] shrink-0 items-center rounded-xl bg-[#7A5C38] px-4 py-1.5 text-sm font-medium text-[#FCFBF8] transition-colors hover:bg-[#644B2D] active:scale-[0.99] dark:bg-[#DFC298] dark:text-[#161C19] dark:hover:bg-[#E8D0AC]"
+            >
+              {editingEntry ? t.actions.saveChanges : t.actions.save}
+            </button>
+          </header>
+
+          {/* Compact Horizontal Stationery Page Picker */}
+          <div
+            role="radiogroup"
+            aria-label={isUrdu ? 'کاغذ منتخب کریں' : 'Choose a page'}
+            className="flex shrink-0 items-center gap-2 overflow-x-auto border-b border-[#1C2420]/8 bg-[#F8F5EF] px-3 py-2 sm:justify-center sm:px-5 dark:border-white/8 dark:bg-[#131916] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {LETTER_PAGES.map((page) => {
+              const selected = page.id === selectedPage.id;
+              return (
+                <button
+                  key={page.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => {
+                    setLetterPageId(page.id);
+                    savePreferredLetterPageId(page.id);
+                  }}
+                  className={`flex shrink-0 items-center gap-2 rounded-xl px-2 py-1 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A5C38] ${
+                    selected
+                      ? 'bg-[#7A5C38]/14 ring-2 ring-[#7A5C38] dark:bg-[#DFC298]/18 dark:ring-[#DFC298]'
+                      : 'bg-white/60 hover:bg-white dark:bg-white/[0.04] dark:hover:bg-white/[0.09]'
+                  }`}
+                >
+                  <div className="h-9 w-7 shrink-0 overflow-hidden rounded-md shadow-xs ring-1 ring-black/10 dark:ring-white/10">
+                    <img
+                      src={page.imageSrc}
+                      alt={getLetterPageLabel(page, language)}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                  <span
+                    className={`whitespace-nowrap text-[11px] font-medium ${
+                      selected
+                        ? 'text-[#7A5C38] dark:text-[#DFC298]'
+                        : 'text-[#5E6A63] dark:text-[#9CA7A1]'
+                    }`}
+                  >
+                    {getLetterPageLabel(page, language)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Full-Page Scrollable Stationery Canvas */}
+          <div className="flex-1 overflow-y-auto px-0 pb-[max(2rem,env(safe-area-inset-bottom))] pt-0 sm:px-6 sm:py-6">
+            {errorMsg && (
+              <p
+                role="alert"
+                className="mx-4 my-2 rounded-xl bg-[#9A342B]/10 px-3 py-2 text-center text-xs font-medium text-[#9A342B] sm:mx-auto sm:mb-4 sm:max-w-[760px] dark:bg-[#E89B93]/15 dark:text-[#E89B93]"
+              >
+                {errorMsg}
+              </p>
+            )}
+
+            <LetterStationerySheet
+              page={selectedPage}
+              value={body}
+              editable
+              fullPage
+              placeholder={activeCategoryTr.bodyPlaceholder}
+              ariaLabel={activeCategoryTr.label}
+              onChange={(next) => {
+                setBody(next);
+                if (errorMsg) setErrorMsg('');
+              }}
+            />
+          </div>
+        </form>
+      </div>
+    );
+  }
 
   return (
     <div

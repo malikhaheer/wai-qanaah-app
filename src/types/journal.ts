@@ -5,6 +5,7 @@ export type EntryCategory =
   | 'good_deed'
   | 'regret_deed'
   | 'heart_to_allah'
+  | 'letter_to_allah'
   | 'past_experience';
 
 export interface VoiceNoteMeta {
@@ -35,6 +36,7 @@ export interface JournalEntry {
   duaText?: string; // Heart to Allah: Du'a whispered / shared with Allah Ta'ala
   pureIntentionNote?: string; // Good Deed: Done purely for Allah (ikhlas reminder)
   memoryContext?: string; // Past Experience: When or where this happened
+  letterPageId?: string; // Letter to Allah: Selected stationery page template ID
   voiceNotes?: VoiceNoteMeta[]; // Recorded voice reflections across all categories
   // Trial Pack (spiritual-companion-pack-v1) optional fields
   tags?: string[];

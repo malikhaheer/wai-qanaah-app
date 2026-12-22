@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { Heart, Lock, Pencil, Share2, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Heart, Lock, Pencil, Share2, Trash2, X } from 'lucide-react';
 import { CATEGORY_REGISTRY } from '../config/categories';
+import { getLetterPageById } from '../config/letterPages';
 import { getTranslations } from '../i18n/translations';
 import { PhotoAttachmentsSection } from '../trialPack/PhotoAttachmentsSection';
 import { getTrialPackTranslations } from '../trialPack/trialPackTranslations';
 import { HEART_STATE_OPTIONS } from '../trialPack/trialPackTypes';
 import { AppLanguage, JournalEntry } from '../types/journal';
 import { formatEntryDateTime } from '../utils/formatDate';
+import { LetterStationerySheet } from './LetterStationerySheet';
 import { VoiceNotePlayer } from './VoiceNotePlayer';
 
 interface EntryDetailModalProps {
@@ -58,6 +60,111 @@ export const EntryDetailModal: React.FC<EntryDetailModalProps> = ({
   const heartMeta = entry.heartState
     ? HEART_STATE_OPTIONS.find((s) => s.id === entry.heartState)
     : undefined;
+
+  if (entry.category === 'letter_to_allah') {
+    const page = getLetterPageById(entry.letterPageId);
+    const isUrdu = language === 'ur';
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={catTr.label}
+        className="fixed inset-0 z-50 flex h-[100dvh] w-full flex-col bg-[#F1ECE3] dark:bg-[#101513]"
+      >
+        {/* Minimal Full-Page Header */}
+        <header className="flex shrink-0 items-center justify-between gap-2 border-b border-[#1C2420]/10 bg-[#FCFBF8]/95 px-2.5 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur-md sm:px-5 dark:border-white/10 dark:bg-[#151B18]/95">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmingDelete(false);
+                onClose();
+              }}
+              aria-label={t.actions.close}
+              className="flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-xl text-[#4E5A53] transition-colors hover:bg-[#1C2420]/5 hover:text-[#1C2420] dark:text-[#A8B3AC] dark:hover:bg-white/5 dark:hover:text-[#F2F0E9]"
+            >
+              <ArrowLeft className={`h-5 w-5 ${isUrdu ? 'rotate-180' : ''}`} aria-hidden="true" />
+            </button>
+            <div className="min-w-0">
+              <div className="flex items-baseline gap-2">
+                <span className={`truncate font-display text-lg font-semibold ${category.accentTextClass}`}>
+                  {catTr.label}
+                </span>
+                <span
+                  dir="rtl"
+                  lang="ar"
+                  className={`hidden sm:inline shrink-0 font-arabic text-base ${category.accentTextClass}`}
+                >
+                  {category.arabicLabel}
+                </span>
+              </div>
+              <p className="truncate text-[11px] text-[#6B7670] dark:text-[#9AA69F]">
+                {formatEntryDateTime(entry.createdAt, language)}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            {!confirmingDelete ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmingDelete(false);
+                    onEdit(entry);
+                  }}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#1C2420]/12 px-3 py-1.5 text-xs font-medium text-[#1C2420] transition-colors hover:bg-[#1C2420]/5 dark:border-white/12 dark:text-[#EBEAE4] dark:hover:bg-white/5 whitespace-nowrap"
+                >
+                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t.actions.edit}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingDelete(true)}
+                  aria-label={t.actions.delete}
+                  className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-xl text-[#8C3B32] transition-colors hover:bg-[#8C3B32]/10 dark:text-[#E59C94] dark:hover:bg-[#E59C94]/10"
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingDelete(false)}
+                  className="min-h-[36px] rounded-xl px-2.5 py-1 text-xs font-medium text-[#5E6A63] hover:bg-[#1C2420]/5 dark:text-[#9CA7A1]"
+                >
+                  {t.actions.keep}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onDelete(entry.id);
+                    setConfirmingDelete(false);
+                    onClose();
+                  }}
+                  className="min-h-[36px] rounded-xl bg-[#8C3B32] px-3 py-1 text-xs font-medium text-white hover:bg-[#752F28]"
+                >
+                  {t.actions.confirmDelete}
+                </button>
+              </>
+            )}
+          </div>
+        </header>
+
+        {/* Full-Page Stationery Letter */}
+        <div className="flex-1 overflow-y-auto px-0 pb-[max(2rem,env(safe-area-inset-bottom))] pt-0 sm:px-6 sm:py-6">
+          <LetterStationerySheet
+            page={page}
+            value={entry.body}
+            editable={false}
+            fullPage
+            ariaLabel={catTr.label}
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

@@ -888,6 +888,7 @@ export function App() {
         activeTab={activeTab}
         onSelectTab={setActiveTab}
         onOpenComposer={() => handleOpenComposer('tadabbur')}
+        onOpenLetterComposer={() => handleOpenComposer('letter_to_allah')}
         onOpenMenu={() => setMenuOpen(true)}
       />
 
@@ -1611,7 +1612,7 @@ export function App() {
                             <span>{formatEntryDate(entry.createdAt, settings.language)}</span>
                           </div>
                           <p className="mt-1 truncate font-display wq-read-title font-semibold text-[#1C2420] dark:text-[#F2F0E9]">
-                            {entry.title}
+                            {entry.title || entry.body}
                           </p>
                         </div>
                         <span className="shrink-0 text-xs font-medium text-[#5E6A63] dark:text-[#9CA7A1]">

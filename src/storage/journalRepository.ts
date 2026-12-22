@@ -5,6 +5,7 @@ export const SCHEMA_VERSION = 2;
 const ENTRIES_STORAGE_KEY = 'wai_qanaah_entries_v1';
 const SETTINGS_STORAGE_KEY = 'wai_qanaah_settings_v1';
 const CAT7_MIGRATION_KEY = 'wai_qanaah_cat7_migrated_v1';
+const CAT8_MIGRATION_KEY = 'wai_qanaah_cat8_letter_migrated_v1';
 const CLEAR_STARTERS_MIGRATION_KEY = 'wai_qanaah_cleared_starters_v1';
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -117,6 +118,15 @@ class LocalStorageJournalRepository implements JournalRepository {
           enabledCategories = [...enabledCategories, 'regret_deed'];
         }
         window.localStorage.setItem(CAT7_MIGRATION_KEY, '1');
+      }
+
+      // One-time gentle migration so existing users get Letter to Allah enabled by default
+      const migratedCat8 = window.localStorage.getItem(CAT8_MIGRATION_KEY);
+      if (!migratedCat8) {
+        if (!enabledCategories.includes('letter_to_allah')) {
+          enabledCategories = [...enabledCategories, 'letter_to_allah'];
+        }
+        window.localStorage.setItem(CAT8_MIGRATION_KEY, '1');
       }
 
       const rawScale = parsed.fontScale;

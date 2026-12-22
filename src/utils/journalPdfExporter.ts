@@ -256,16 +256,18 @@ export async function exportJournalToPdf(
 
     y += 4;
 
-    // Entry Title
-    drawTextBlock(entry.title, {
-      fontSize: 32,
-      lineHeight: isUrdu ? 48 : 40,
-      color: '#1C2420',
-      bold: true,
-      serif: true,
-    });
+    // Entry Title (omitted for titleless entries like Letter to Allah)
+    if (entry.title) {
+      drawTextBlock(entry.title, {
+        fontSize: 32,
+        lineHeight: isUrdu ? 48 : 40,
+        color: '#1C2420',
+        bold: true,
+        serif: true,
+      });
 
-    y += 8;
+      y += 8;
+    }
 
     // Optional context fields
     if (entry.memoryContext) {

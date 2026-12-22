@@ -127,8 +127,8 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                         <span className={`font-medium ${cat.accentTextClass}`}>{catTr.label}</span>
                         {slot.entry.surahReference ? ` · ${slot.entry.surahReference}` : ''}
                       </p>
-                      <p className="mt-0.5 font-display wq-read-title font-semibold text-[#1C2420] group-hover:text-[#2E4A3E] dark:text-[#F2F0E9] dark:group-hover:text-[#D5BE9C] transition-colors">
-                        {slot.entry.title}
+                      <p className="mt-0.5 line-clamp-1 font-display wq-read-title font-semibold text-[#1C2420] group-hover:text-[#2E4A3E] dark:text-[#F2F0E9] dark:group-hover:text-[#D5BE9C] transition-colors">
+                        {slot.entry.title || slot.entry.body}
                       </p>
                     </button>
                   ) : (

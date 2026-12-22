@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { CATEGORY_LIST, CATEGORY_REGISTRY } from '../config/categories';
+import { getLetterPageById } from '../config/letterPages';
 import { getTranslations } from '../i18n/translations';
 import { JournalInsightsStrip } from '../trialPack/JournalInsightsStrip';
 import { getTrialPackTranslations } from '../trialPack/trialPackTranslations';
@@ -649,14 +650,36 @@ export const JournalView: React.FC<JournalViewProps> = ({
                   </div>
                 </div>
 
-                <h3 className="mt-2 font-display wq-read-title font-semibold leading-snug text-[#1C2420] dark:text-[#F2F0E9]">
-                  {entry.title}
-                </h3>
+                {entry.category === 'letter_to_allah' ? (
+                  <div className="mt-2.5 flex items-start gap-3">
+                    <div className="h-14 w-10 shrink-0 overflow-hidden rounded-md shadow-xs ring-1 ring-black/10 dark:ring-white/10">
+                      <img
+                        src={getLetterPageById(entry.letterPageId).imageSrc}
+                        alt=""
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                    <p
+                      dir="auto"
+                      className="line-clamp-3 flex-1 font-display wq-read-sub leading-relaxed text-[#2F3A34] dark:text-[#D2DAD5]"
+                    >
+                      {entry.body}
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    {entry.title && (
+                      <h3 className="mt-2 font-display wq-read-title font-semibold leading-snug text-[#1C2420] dark:text-[#F2F0E9]">
+                        {entry.title}
+                      </h3>
+                    )}
 
-                {entry.body && (
-                  <p className="mt-1.5 line-clamp-2 wq-read-sub leading-relaxed text-[#47534C] dark:text-[#B3BEB7]">
-                    {entry.body}
-                  </p>
+                    {entry.body && (
+                      <p className="mt-1.5 line-clamp-2 wq-read-sub leading-relaxed text-[#47534C] dark:text-[#B3BEB7]">
+                        {entry.body}
+                      </p>
+                    )}
+                  </>
                 )}
 
                 {highlight && (

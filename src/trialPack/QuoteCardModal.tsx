@@ -116,10 +116,11 @@ export const QuoteCardModal: React.FC<QuoteCardModalProps> = ({
     ctx.font = '500 22px system-ui, sans-serif';
     ctx.fillText(catLabel.toUpperCase(), width / 2, 210);
 
-    // Title
+    // Title (or body preview when titleless, e.g., Letter to Allah)
+    const primaryText = entry.title || entry.body || '';
     ctx.fillStyle = palette.text;
     ctx.font = '600 46px Georgia, serif';
-    const titleLines = wrapCanvasText(ctx, entry.title, width - 220).slice(0, 3);
+    const titleLines = wrapCanvasText(ctx, primaryText, width - 220).slice(0, entry.title ? 3 : 6);
     let y = 320;
     for (const line of titleLines) {
       ctx.fillText(line, width / 2, y);
@@ -127,12 +128,9 @@ export const QuoteCardModal: React.FC<QuoteCardModalProps> = ({
     }
 
     // Highlight quote (prefer lesson / dua / strength / body)
-    const quoteText =
-      entry.duaText ||
-      entry.lessonLearned ||
-      entry.strengthGained ||
-      entry.body ||
-      '';
+    const quoteText = entry.title
+      ? entry.duaText || entry.lessonLearned || entry.strengthGained || entry.body || ''
+      : '';
     if (quoteText) {
       y += 28;
       ctx.fillStyle = palette.accent;
@@ -190,7 +188,7 @@ export const QuoteCardModal: React.FC<QuoteCardModalProps> = ({
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({
           files: [file],
-          title: entry.title,
+          title: entry.title || t.categories[entry.category]?.label || 'Wa’i & Qana’ah',
         });
       } else {
         handleDownload();

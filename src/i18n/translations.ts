@@ -37,6 +37,7 @@ export interface UITranslations {
   };
   actions: {
     newEntry: string;
+    letterToAllah: string;
     writeReflection: string;
     writeFirstReflection: string;
     openFullJournal: string;
@@ -435,6 +436,7 @@ const EN_TRANSLATIONS: UITranslations = {
   },
   actions: {
     newEntry: 'New Entry',
+    letterToAllah: 'Letter to Allah',
     writeReflection: 'Write a Reflection',
     writeFirstReflection: 'Write Your First Reflection',
     openFullJournal: 'Open full journal',
@@ -495,7 +497,7 @@ const EN_TRANSLATIONS: UITranslations = {
   },
   journal: {
     heading: 'Your Journal',
-    subheading: 'saved reflections across seven spiritual pillars',
+    subheading: 'saved reflections across eight spiritual pillars',
     searchPlaceholder: "Search notes, ayat, or du'a...",
     all: 'All',
     favorites: 'Favorites',
@@ -693,7 +695,7 @@ const EN_TRANSLATIONS: UITranslations = {
     emptyPrivateDesc: 'Mark any reflection, lesson, du‘a, or slip as private when writing or editing.',
     hiddenCountNote: 'private hidden',
     settingsHeading: 'Privacy & Private Reflections',
-    settingsDesc: 'Keep sensitive reflections, lessons, slips, or du‘a hidden from others across all 7 categories, with an optional local PIN lock and widget control.',
+    settingsDesc: 'Keep sensitive reflections, lessons, slips, or du‘a hidden from others across all 8 categories, with an optional local PIN lock and widget control.',
     pinStatusSet: 'Privacy PIN lock is active',
     pinStatusNotSet: 'No Privacy PIN set yet (optional)',
     setPinBtn: 'Set Privacy PIN',
@@ -784,6 +786,14 @@ const EN_TRANSLATIONS: UITranslations = {
       titlePlaceholder: "What is on your heart for Allah Ta'ala today?",
       bodyLabel: 'What I Want to Share with Allah',
       bodyPlaceholder: 'Speak freely and honestly to your Lord without filter...',
+    },
+    letter_to_allah: {
+      label: 'Letter to Allah',
+      shortLabel: 'Letter to Allah',
+      description: "Write a quiet, personal letter straight to Allah Ta'ala — gratitude, tears, hopes, and unhurried honesty.",
+      titlePlaceholder: 'Subject of your letter (e.g., Dear Allah, on patience)…',
+      bodyLabel: 'Your Letter to Allah',
+      bodyPlaceholder: 'Ya Allah, You already know what lies inside my heart better than I do...',
     },
     past_experience: {
       label: 'Past Experiences',
@@ -920,6 +930,7 @@ const UR_TRANSLATIONS: UITranslations = {
   },
   actions: {
     newEntry: 'نیا اندراج',
+    letterToAllah: 'اللہ کے نام خط',
     writeReflection: 'نئی تحریر لکھیں',
     writeFirstReflection: 'اپنی پہلی تحریر لکھیں',
     openFullJournal: 'مکمل ڈائری کھولیں',
@@ -980,7 +991,7 @@ const UR_TRANSLATIONS: UITranslations = {
   },
   journal: {
     heading: 'آپ کی ڈائری',
-    subheading: 'سات روحانی گوشوں میں محفوظ تحریریں',
+    subheading: 'آٹھ روحانی گوشوں میں محفوظ تحریریں',
     searchPlaceholder: 'تحریریں، آیات یا دعائیں تلاش کریں...',
     all: 'تمام',
     favorites: 'پسندیدہ',
@@ -1175,7 +1186,7 @@ const UR_TRANSLATIONS: UITranslations = {
     emptyPrivateDesc: 'تحریر لکھتے یا ترمیم کرتے وقت کسی بھی سبق، دعا یا لغزش کو نجی نشان زد کر سکتے ہیں۔',
     hiddenCountNote: 'نجی تحریریں پوشیدہ',
     settingsHeading: 'رازداری اور نجی تحریریں',
-    settingsDesc: 'ساتوں گوشوں کی حساس تحریروں، اسباق، لغزشوں اور دعاؤں کو دوسروں سے چھپائیں اور خود طے کریں کہ کون سی نجی تحریر وِجٹ پر نظر آئے یا نہ آئے۔',
+    settingsDesc: 'آٹھوں گوشوں کی حساس تحریروں، اسباق، لغزشوں اور دعاؤں کو دوسروں سے چھپائیں اور خود طے کریں کہ کون سی نجی تحریر وِجٹ پر نظر آئے یا نہ آئے۔',
     pinStatusSet: 'پرائیویسی پِن لاک فعال ہے',
     pinStatusNotSet: 'ابھی کوئی پرائیویسی پِن مقرر نہیں (اختیاری)',
     setPinBtn: 'پرائیویسی پِن مقرر کریں',
@@ -1266,6 +1277,14 @@ const UR_TRANSLATIONS: UITranslations = {
       titlePlaceholder: 'آج اللہ تعالیٰ سے دل کی کون سی بات کہنا چاہتے ہیں؟',
       bodyLabel: 'اللہ سے دل کی بات',
       bodyPlaceholder: 'بغیر کسی جھجک کے اپنے رب سے دل کی تمام باتیں کہہ دیں...',
+    },
+    letter_to_allah: {
+      label: 'اللہ کے نام خط',
+      shortLabel: 'اللہ کے نام خط',
+      description: 'اللہ تعالیٰ کے حضور ایک پُرسکون اور سچا خط — شکر، آنسو، امیدیں اور دل کی گہری باتیں۔',
+      titlePlaceholder: 'خط کا عنوان (مثلاً: یا اللہ! صبر کی درخواست)…',
+      bodyLabel: 'اللہ کے نام آپ کا خط',
+      bodyPlaceholder: 'یا اللہ! آپ میرے دل کے ہر حال کو مجھ سے بہتر جانتے ہیں...',
     },
     past_experience: {
       label: 'ماضی کے تجربات',

@@ -328,6 +328,8 @@ public class WaiWidgetProvider extends AppWidgetProvider {
                     return "محاسبہ و توبہ · تَوْبَةٌ";
                 case "heart_to_allah":
                     return "دعا و مناجات · دُعَاءٌ";
+                case "letter_to_allah":
+                    return "اللہ کے نام خط · رِسَالَةٌ";
                 case "past_experience":
                     return "ماضی کی یاد · ذِكْرَىٰ";
                 default:
@@ -347,6 +349,8 @@ public class WaiWidgetProvider extends AppWidgetProvider {
                 return "Muhasabah · تَوْبَةٌ";
             case "heart_to_allah":
                 return "Du'a · مُنَاجَاةٌ وَدُعَاءٌ";
+            case "letter_to_allah":
+                return "Letter to Allah · رِسَالَةٌ";
             case "past_experience":
                 return "Past Memory · ذِكْرَىٰ";
             default:

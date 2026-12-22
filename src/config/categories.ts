@@ -32,6 +32,19 @@ export const CATEGORY_REGISTRY: Record<EntryCategory, CategoryDefinition> = {
     accentTextClass: 'text-[#1F6A52] dark:text-[#7FD1B2]',
     subtleSurfaceClass: 'bg-[#1F6A52]/[0.07] dark:bg-[#7FD1B2]/[0.10]',
   },
+  letter_to_allah: {
+    id: 'letter_to_allah',
+    label: 'Letter to Allah',
+    shortLabel: 'Letter to Allah',
+    arabicLabel: 'رِسَالَةٌ إِلَى اللّٰهِ',
+    description: "Write a quiet, personal letter straight to Allah Ta'ala — gratitude, tears, hopes, and unhurried honesty.",
+    widgetPrompt: 'From a letter to Allah',
+    titlePlaceholder: 'Subject or date of your letter (e.g., Dear Allah, on patience)…',
+    bodyLabel: 'Your Letter to Allah',
+    bodyPlaceholder: 'Ya Allah, You already know what lies inside my heart better than I do...',
+    accentTextClass: 'text-[#7A5C38] dark:text-[#DFC298]',
+    subtleSurfaceClass: 'bg-[#7A5C38]/[0.08] dark:bg-[#DFC298]/[0.10]',
+  },
   world_lesson: {
     id: 'world_lesson',
     label: 'Lessons from Life',
@@ -114,6 +127,7 @@ export const CATEGORY_REGISTRY: Record<EntryCategory, CategoryDefinition> = {
 
 export const CATEGORY_LIST: CategoryDefinition[] = [
   CATEGORY_REGISTRY.tadabbur,
+  CATEGORY_REGISTRY.letter_to_allah,
   CATEGORY_REGISTRY.world_lesson,
   CATEGORY_REGISTRY.hardship,
   CATEGORY_REGISTRY.good_deed,
