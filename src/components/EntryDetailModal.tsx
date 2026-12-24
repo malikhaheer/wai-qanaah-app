@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Heart, Lock, Pencil, Share2, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, Heart, Lock, Pencil, Share2, Trash2, X } from 'lucide-react';
 import { CATEGORY_REGISTRY } from '../config/categories';
 import { getLetterPageById } from '../config/letterPages';
 import { getTranslations } from '../i18n/translations';
@@ -86,7 +86,8 @@ export const EntryDetailModal: React.FC<EntryDetailModalProps> = ({
               <ArrowLeft className={`h-5 w-5 ${isUrdu ? 'rotate-180' : ''}`} aria-hidden="true" />
             </button>
             <div className="min-w-0">
-              <div className="flex items-baseline gap-2">
+              <div className="flex items-center gap-1.5">
+                <Lock className="h-3.5 w-3.5 shrink-0 text-[#5A4E82] dark:text-[#BEB0E8]" aria-hidden="true" />
                 <span className={`truncate font-display text-lg font-semibold ${category.accentTextClass}`}>
                   {catTr.label}
                 </span>
@@ -109,11 +110,45 @@ export const EntryDetailModal: React.FC<EntryDetailModalProps> = ({
               <>
                 <button
                   type="button"
+                  onClick={() => onToggleWidgetInclusion(entry.id)}
+                  aria-pressed={entry.includeInWidget}
+                  title={
+                    entry.includeInWidget
+                      ? isUrdu
+                        ? 'وِجٹ پر دکھایا جا رہا ہے'
+                        : 'Shown on widget'
+                      : isUrdu
+                        ? 'وِجٹ سے پوشیدہ'
+                        : 'Hidden from widget'
+                  }
+                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                    entry.includeInWidget
+                      ? 'border-[#1F6A52]/35 bg-[#1F6A52]/12 text-[#1F6A52] hover:bg-[#1F6A52]/18 dark:border-[#7FD1B2]/35 dark:bg-[#7FD1B2]/15 dark:text-[#7FD1B2]'
+                      : 'border-[#1C2420]/12 text-[#5E6A63] hover:bg-[#1C2420]/5 dark:border-white/12 dark:text-[#A5B1AA] dark:hover:bg-white/5'
+                  }`}
+                >
+                  {entry.includeInWidget ? (
+                    <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <EyeOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                  <span className="hidden sm:inline">
+                    {entry.includeInWidget
+                      ? isUrdu
+                        ? 'وِجٹ پر'
+                        : 'On widget'
+                      : isUrdu
+                        ? 'وِجٹ سے چھپا'
+                        : 'Widget off'}
+                  </span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => {
                     setConfirmingDelete(false);
                     onEdit(entry);
                   }}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#1C2420]/12 px-3 py-1.5 text-xs font-medium text-[#1C2420] transition-colors hover:bg-[#1C2420]/5 dark:border-white/12 dark:text-[#EBEAE4] dark:hover:bg-white/5 whitespace-nowrap"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#1C2420]/12 px-2.5 sm:px-3 py-1.5 text-xs font-medium text-[#1C2420] transition-colors hover:bg-[#1C2420]/5 dark:border-white/12 dark:text-[#EBEAE4] dark:hover:bg-white/5 whitespace-nowrap"
                 >
                   <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{t.actions.edit}</span>
@@ -151,6 +186,12 @@ export const EntryDetailModal: React.FC<EntryDetailModalProps> = ({
             )}
           </div>
         </header>
+
+        {entry.includeInWidget && !showPrivateOnWidget && (
+          <p className="shrink-0 border-b border-[#5A4E82]/15 bg-[#5A4E82]/[0.08] px-4 py-2 text-center text-xs text-[#4F456F] dark:border-[#BEB0E8]/20 dark:bg-[#BEB0E8]/[0.1] dark:text-[#D5CBEF]">
+            {t.privacy.masterHiddenFromWidgetHint}
+          </p>
+        )}
 
         {/* Full-Page Stationery Letter */}
         <div className="flex-1 overflow-y-auto px-0 pb-[max(2rem,env(safe-area-inset-bottom))] pt-0 sm:px-6 sm:py-6">

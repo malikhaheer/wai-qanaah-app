@@ -472,7 +472,10 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
                     </button>
 
                     {CATEGORY_LIST.map((cat) => {
-                      const count = visibleEntries.filter((e) => e.category === cat.id).length;
+                      const isLetterCat = cat.id === 'letter_to_allah';
+                      const count = isLetterCat
+                        ? entries.filter((e) => e.category === 'letter_to_allah').length
+                        : visibleEntries.filter((e) => e.category === cat.id).length;
                       return (
                         <button
                           key={cat.id}
@@ -483,11 +486,19 @@ export const SideMenuDrawer: React.FC<SideMenuDrawerProps> = ({
                           }}
                           className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-start text-sm text-[#35403A] transition-colors hover:bg-[#1C2420]/[0.04] dark:text-[#CBD3CE] dark:hover:bg-white/[0.04]"
                         >
-                          <span className="truncate">
-                            {t.categories[cat.id].shortLabel}
+                          <span className="flex min-w-0 items-center gap-2">
+                            {isLetterCat && (
+                              <Lock
+                                className="h-3.5 w-3.5 shrink-0 text-[#5A4E82] dark:text-[#BEB0E8]"
+                                aria-hidden="true"
+                              />
+                            )}
+                            <span className="truncate">
+                              {t.categories[cat.id].shortLabel}
+                            </span>
                           </span>
                           <span className="shrink-0 text-xs tabular-nums text-[#647069] dark:text-[#9AA69F]">
-                            {count}
+                            {!isLetterCat || isPrivacyUnlocked || !hasPrivacyPin ? count : '•'}
                           </span>
                         </button>
                       );

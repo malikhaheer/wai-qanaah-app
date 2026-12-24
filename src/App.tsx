@@ -7,6 +7,7 @@ import {
   Check,
   Compass,
   Languages,
+  Lock,
   Moon,
   MoonStar,
   Plus,
@@ -678,6 +679,8 @@ export function App() {
   };
 
   const handleToggleWidgetInclusion = (id: string) => {
+    const target = entries.find((item) => item.id === id);
+    const nextInclude = target ? !target.includeInWidget : false;
     setEntries((prev) =>
       prev.map((item) =>
         item.id === id
@@ -685,6 +688,21 @@ export function App() {
           : item
       )
     );
+    // When user explicitly opts a Letter to Allah into the widget, ensure the category is enabled
+    if (target?.category === 'letter_to_allah' && nextInclude) {
+      setSettings((prev) => {
+        if (prev.widget.enabledCategories.includes('letter_to_allah')) {
+          return prev;
+        }
+        return {
+          ...prev,
+          widget: {
+            ...prev.widget,
+            enabledCategories: [...prev.widget.enabledCategories, 'letter_to_allah'],
+          },
+        };
+      });
+    }
   };
 
   const handleTogglePrivacy = (id: string) => {
@@ -1526,7 +1544,11 @@ export function App() {
 
               <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
                 {CATEGORY_LIST.map((cat) => {
-                  const count = visibleEntries.filter((e) => e.category === cat.id).length;
+                  const isLetterCat = cat.id === 'letter_to_allah';
+                  const hasPin = Boolean(settings.privacy.pinHash);
+                  const count = isLetterCat
+                    ? entries.filter((e) => e.category === 'letter_to_allah').length
+                    : visibleEntries.filter((e) => e.category === cat.id).length;
                   const catTr = t.categories[cat.id];
                   return (
                     <button
@@ -1544,9 +1566,18 @@ export function App() {
                           >
                             {cat.arabicLabel}
                           </span>
-                          <span className="text-xs text-[#5E6A63] tabular-nums dark:text-[#AAB5AE]">
-                            {count}{' '}
-                            {count === 1 ? t.today.noteSingular : t.today.notePlural}
+                          <span className="inline-flex items-center gap-1 text-xs text-[#5E6A63] tabular-nums dark:text-[#AAB5AE]">
+                            {isLetterCat && (
+                              <Lock
+                                className="h-3 w-3 text-[#5A4E82] dark:text-[#BEB0E8]"
+                                aria-hidden="true"
+                              />
+                            )}
+                            <span>
+                              {!isLetterCat || isPrivacyUnlocked || !hasPin
+                                ? `${count} ${count === 1 ? t.today.noteSingular : t.today.notePlural}`
+                                : t.privacy.label}
+                            </span>
                           </span>
                         </div>
 

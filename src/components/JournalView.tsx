@@ -115,7 +115,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
   };
 
   const filteredEntries = useMemo(() => {
-    if (filter === 'private' && !isPrivacyUnlocked) {
+    if ((filter === 'private' || filter === 'letter_to_allah') && !isPrivacyUnlocked) {
       return [];
     }
 
@@ -356,20 +356,36 @@ export const JournalView: React.FC<JournalViewProps> = ({
         </button>
 
         {CATEGORY_LIST.map((cat) => {
-          const count = visibleEntries.filter((e) => e.category === cat.id).length;
+          const isLetterCat = cat.id === 'letter_to_allah';
+          const count = isLetterCat
+            ? entries.filter((e) => e.category === 'letter_to_allah').length
+            : visibleEntries.filter((e) => e.category === cat.id).length;
           const isSelected = filter === cat.id;
           return (
             <button
               key={cat.id}
               type="button"
               onClick={() => setFilter(cat.id)}
-              className={`min-h-[40px] rounded-xl px-3.5 py-2 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
                 isSelected
-                  ? 'bg-[#2E4A3E] text-[#F7F6F2] dark:bg-[#C6B08E] dark:text-[#161C19]'
-                  : 'bg-[#1C2420]/[0.04] text-[#4F5A54] hover:bg-[#1C2420]/[0.08] dark:bg-white/[0.05] dark:text-[#A5B1AA] dark:hover:bg-white/[0.09]'
+                  ? isLetterCat
+                    ? 'bg-[#5A4E82] text-white dark:bg-[#BEB0E8] dark:text-[#161C19]'
+                    : 'bg-[#2E4A3E] text-[#F7F6F2] dark:bg-[#C6B08E] dark:text-[#161C19]'
+                  : isLetterCat
+                    ? 'bg-[#5A4E82]/[0.08] text-[#5A4E82] hover:bg-[#5A4E82]/[0.14] dark:bg-[#BEB0E8]/[0.12] dark:text-[#BEB0E8] dark:hover:bg-[#BEB0E8]/[0.18]'
+                    : 'bg-[#1C2420]/[0.04] text-[#4F5A54] hover:bg-[#1C2420]/[0.08] dark:bg-white/[0.05] dark:text-[#A5B1AA] dark:hover:bg-white/[0.09]'
               }`}
             >
-              {t.categories[cat.id].shortLabel} ({count})
+              {isLetterCat &&
+                (isPrivacyUnlocked ? (
+                  <LockOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                ))}
+              <span>
+                {t.categories[cat.id].shortLabel}
+                {!isLetterCat || isPrivacyUnlocked || !hasPrivacyPin ? ` (${count})` : ''}
+              </span>
             </button>
           );
         })}
@@ -513,7 +529,7 @@ export const JournalView: React.FC<JournalViewProps> = ({
         </div>
       )}
 
-      {filter === 'private' && !isPrivacyUnlocked ? (
+      {(filter === 'private' || filter === 'letter_to_allah') && !isPrivacyUnlocked ? (
         <div className="rounded-3xl border border-[#5A4E82]/25 bg-[#5A4E82]/[0.05] p-8 text-center dark:border-[#BEB0E8]/25 dark:bg-[#BEB0E8]/[0.06]">
           <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#5A4E82]/12 text-[#5A4E82] dark:bg-[#BEB0E8]/15 dark:text-[#BEB0E8]">
             <Lock className="h-6 w-6" aria-hidden="true" />
@@ -537,11 +553,20 @@ export const JournalView: React.FC<JournalViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => onOpenComposerWithCategory('tadabbur', true)}
+              onClick={() =>
+                onOpenComposerWithCategory(
+                  filter === 'letter_to_allah' ? 'letter_to_allah' : 'tadabbur',
+                  true
+                )
+              }
               className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#5A4E82]/30 px-4 py-2 text-sm font-medium text-[#5A4E82] transition-colors hover:bg-[#5A4E82]/10 dark:border-[#BEB0E8]/30 dark:text-[#BEB0E8]"
             >
               <PenLine className="h-4 w-4" aria-hidden="true" />
-              <span>{t.actions.writeReflection}</span>
+              <span>
+                {filter === 'letter_to_allah'
+                  ? t.actions.letterToAllah
+                  : t.actions.writeReflection}
+              </span>
             </button>
           </div>
         </div>

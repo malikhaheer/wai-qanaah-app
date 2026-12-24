@@ -378,7 +378,7 @@ export const EntryComposerModal: React.FC<EntryComposerModalProps> = ({
           body: trimmedBody,
           letterPageId,
           includeInWidget: editingEntry?.includeInWidget ?? false,
-          isPrivate: editingEntry?.isPrivate ?? false,
+          isPrivate: true,
           isFavorite: editingEntry?.isFavorite ?? false,
           isStarter: false,
         },

@@ -5,7 +5,8 @@ export const SCHEMA_VERSION = 2;
 const ENTRIES_STORAGE_KEY = 'wai_qanaah_entries_v1';
 const SETTINGS_STORAGE_KEY = 'wai_qanaah_settings_v1';
 const CAT7_MIGRATION_KEY = 'wai_qanaah_cat7_migrated_v1';
-const CAT8_MIGRATION_KEY = 'wai_qanaah_cat8_letter_migrated_v1';
+const LETTER_PRIVATE_ENTRIES_KEY = 'wai_qanaah_letter_private_entries_v1';
+const LETTER_PRIVATE_SETTINGS_KEY = 'wai_qanaah_letter_private_settings_v1';
 const CLEAR_STARTERS_MIGRATION_KEY = 'wai_qanaah_cleared_starters_v1';
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -15,7 +16,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   widget: {
     enabled: true,
     rotationHours: 3,
-    enabledCategories: CATEGORY_LIST.map((c) => c.id),
+    enabledCategories: CATEGORY_LIST.map((c) => c.id).filter(
+      (id) => id !== 'letter_to_allah'
+    ),
     pinnedEntryId: null,
   },
   ambient: {
@@ -76,6 +79,22 @@ class LocalStorageJournalRepository implements JournalRepository {
         window.localStorage.setItem(CLEAR_STARTERS_MIGRATION_KEY, '1');
       }
 
+      // One-time migration: move all existing Letter to Allah entries into Private & off the widget
+      if (!window.localStorage.getItem(LETTER_PRIVATE_ENTRIES_KEY)) {
+        let changed = false;
+        entries = entries.map((entry) => {
+          if (entry.category === 'letter_to_allah' && (!entry.isPrivate || entry.includeInWidget)) {
+            changed = true;
+            return { ...entry, isPrivate: true, includeInWidget: false };
+          }
+          return entry;
+        });
+        if (changed) {
+          this.saveEntries(entries);
+        }
+        window.localStorage.setItem(LETTER_PRIVATE_ENTRIES_KEY, '1');
+      }
+
       return entries;
     } catch {
       return [];
@@ -120,13 +139,11 @@ class LocalStorageJournalRepository implements JournalRepository {
         window.localStorage.setItem(CAT7_MIGRATION_KEY, '1');
       }
 
-      // One-time gentle migration so existing users get Letter to Allah enabled by default
-      const migratedCat8 = window.localStorage.getItem(CAT8_MIGRATION_KEY);
-      if (!migratedCat8) {
-        if (!enabledCategories.includes('letter_to_allah')) {
-          enabledCategories = [...enabledCategories, 'letter_to_allah'];
-        }
-        window.localStorage.setItem(CAT8_MIGRATION_KEY, '1');
+      // One-time migration: keep Letter to Allah off the widget by default (opt-in only)
+      const migratedLetterPrivate = window.localStorage.getItem(LETTER_PRIVATE_SETTINGS_KEY);
+      if (!migratedLetterPrivate) {
+        enabledCategories = enabledCategories.filter((id) => id !== 'letter_to_allah');
+        window.localStorage.setItem(LETTER_PRIVATE_SETTINGS_KEY, '1');
       }
 
       const rawScale = parsed.fontScale;
